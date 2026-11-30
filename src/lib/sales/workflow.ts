@@ -1,0 +1,42 @@
+import type { BomContext, FgSpec } from '../bom/types';
+import type { ColorContext } from '../bom/woLine';
+import type { OrderLineInput } from './types';
+import { validateOrder } from './validate';
+
+export type ActionResult<T = object> = ({ ok: true; id?: string } & T) | { ok: false; error: string };
+
+type RpcResult = { data: unknown; error: { message: string } | null };
+export interface WorkflowDeps {
+  loadOrder(orderId: string): Promise<{ fg: FgSpec; lines: OrderLineInput[] }>;
+  loadContext(): Promise<BomContext & ColorContext>;
+  rpc(fn: string, args: Record<string, unknown>): Promise<RpcResult>;
+}
+
+/** Turns a Postgres / PostgREST error into a Thai message for the user. */
+export function toRpcError(e: unknown): string {
+  const msg = typeof e === 'object' && e !== null && 'message' in e ? String((e as { message: unknown }).message) : '';
+  if (!msg) return 'เกิดข้อผิดพลาด ลองใหม่อีกครั้ง';
+  if (/row-level security|permission denied/.test(msg)) return 'ไม่มีสิทธิ์ทำรายการนี้';
+  if (/duplicate key.*design_id/.test(msg)) return 'มีลายซ้ำในใบสั่งผลิต';
+  const thai = msg.replace(/^ERROR:\s*/, '').split('\n')[0].trim();
+  return /[฀-๿]/.test(thai) ? thai : 'เกิดข้อผิดพลาด ลองใหม่อีกครั้ง';
+}
+
+function firstError(check: ReturnType<typeof validateOrder>): string {
+  if (check.orderErrors.length) return check.orderErrors[0];
+  const l = check.lines.find(x => x.errors.length)!;
+  return `รายการที่ ${l.lineNo}: ${l.errors[0]}`;
+}
+
+/** Re-validates on the server, then moves the draft to "รอวางแผนยืนยันวัน". */
+export async function submitOrderWith(d: WorkflowDeps, orderId: string): Promise<ActionResult> {
+  try {
+    const [{ fg, lines }, ctx] = await Promise.all([d.loadOrder(orderId), d.loadContext()]);
+    const check = validateOrder(fg, lines, ctx);
+    if (!check.ok) return { ok: false, error: firstError(check) };
+    const { error } = await d.rpc('submit_order', { p_order: orderId });
+    return error ? { ok: false, error: toRpcError(error) } : { ok: true, id: orderId };
+  } catch (e) {
+    return { ok: false, error: toRpcError(e) };
+  }
+}
