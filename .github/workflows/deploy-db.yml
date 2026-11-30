@@ -31,7 +31,13 @@ jobs:
       - run: npm ci
       - name: Build seed from workbook CSVs
         if: ${{ inputs.seed }}
-        run: npm run import:seed
+        # The CLI never re-runs a seed file it has applied before (it only updates the stored hash), so each content
+        # version gets its own file name. The seed is insert-only, so applying a newer version is safe.
+        run: |
+          npm run import:seed
+          h=$(sha256sum supabase/seed/master.sql | cut -c1-12)
+          mv supabase/seed/master.sql "supabase/seed/master-$h.sql"
+          ls supabase/seed
       - run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
       - name: Push migrations
         if: ${{ !inputs.seed }}
