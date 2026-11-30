@@ -21,8 +21,8 @@ it('bom admin sees FG pages but no inbox', () => {
   expect(shape(me(['bom_admin']))).toEqual([['home', ['/']], ['planning', ['/master/fg', '/master/fg-requests']]]);
 });
 
-it('admin (roles expanded by getMe) sees both sections', () => {
-  expect(shape(me(['admin', 'sales_manager', 'planner', 'production', 'bom_admin', 'executive'])).map(s => s[0])).toEqual(['home', 'sale', 'planning']);
+it('admin sees every page of both sections but no new-order link (view only)', () => {
+  expect(shape(me(['admin']))).toEqual([['home', ['/']], ['sale', ['/sales']], ['planning', ['/planning/inbox', '/master/fg', '/master/fg-requests']]]);
 });
 
 it('no roles or signed out: home only', () => {

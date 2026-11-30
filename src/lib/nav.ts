@@ -1,18 +1,18 @@
-import { canSeeBom, isSales, type Me } from './me';
+import { canSeeBom, canViewPlanning, canViewSales, type Me } from './me';
 
 export type NavIcon = 'home' | 'orders' | 'new' | 'inbox' | 'fg' | 'request';
 export interface NavItem { href: string; label: string; icon: NavIcon; /** path prefix that marks this item active (default: href) */ match?: string }
 export interface NavSection { key: 'home' | 'sale' | 'planning'; title?: string; subtitle?: string; items: NavItem[] }
 
-/** Left-menu sections for this user: each department sees only its own section (admin sees all). Page guards are unchanged. */
+/** Left-menu sections for this user: each department sees only its own section (admin sees all, read-only). Page guards are unchanged. */
 export function buildNav(me: Me | null): NavSection[] {
   const sale: NavItem[] = [];
-  if (isSales(me)) {
+  if (canViewSales(me)) {
     sale.push({ href: '/sales', label: 'ใบสั่งผลิต', icon: 'orders' });
     if (me!.team) sale.push({ href: '/sales/new', label: 'เปิดใบสั่งผลิตใหม่', icon: 'new' });
   }
   const planning: NavItem[] = [];
-  if (me?.roles.has('planner')) planning.push({ href: '/planning/inbox', label: 'กล่องงานวางแผน', icon: 'inbox', match: '/planning' });
+  if (canViewPlanning(me)) planning.push({ href: '/planning/inbox', label: 'กล่องงานวางแผน', icon: 'inbox', match: '/planning' });
   if (canSeeBom(me)) {
     planning.push({ href: '/master/fg', label: 'ข้อมูลสินค้า (FG)', icon: 'fg' });
     planning.push({ href: '/master/fg-requests', label: 'คำขอเปิด FG ใหม่', icon: 'request' });

@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { fetchAll } from '@/lib/supabase/fetchAll';
 import { loadCustomers } from '@/lib/sales/loaders';
-import { getMe, isSales } from '@/lib/me';
+import { canViewSales, getMe } from '@/lib/me';
 import { STATUS_LABEL } from '@/lib/sales/status';
 import { STATUS_TONE } from '@/lib/sales/statusTone';
 import type { OrderStatus } from '@/lib/sales/types';
@@ -27,7 +27,7 @@ export default async function SalesList({ searchParams }: { searchParams: Promis
   const sp = await searchParams;
   const db = await createServerSupabase();
   const me = await getMe(db);
-  if (!isSales(me)) return <Page title="ใบสั่งผลิต"><Empty title="หน้านี้สำหรับฝ่ายขาย" /></Page>;
+  if (!canViewSales(me)) return <Page title="ใบสั่งผลิต"><Empty title="หน้านี้สำหรับฝ่ายขาย" /></Page>;
   const s = sp.s ?? 'open';
   const team = sp.team ?? me!.team ?? 'all';
   const q = (sp.q ?? '').trim().toLowerCase();

@@ -7,7 +7,7 @@ import Sidebar from '@/components/NavLinks';
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const me = await getMe(await createServerSupabase());
-  const roles = me ? [...me.roles].filter(r => !(me.roles.has('admin') && r !== 'admin')) : [];
+  const roles = me ? [...me.roles] : [];
   const user = (
     <div className="flex items-center gap-3">
       <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-50 font-display text-sm font-semibold text-brand-700">
