@@ -48,9 +48,9 @@
 
 | ชื่อ | หาได้ที่ไหน |
 |---|---|
-| `SUPABASE_ACCESS_TOKEN` | Supabase → รูปโปรไฟล์มุมขวาบน → **Account preferences** → **Access Tokens** → **Generate new token** ตั้งชื่อ `github-deploy` แล้วคัดลอก (โชว์ครั้งเดียว) |
+| `SUPABASE_ACCESS_TOKEN` | https://supabase.com/dashboard/account/tokens → **Generate new token** ชื่อ `github-deploy`, อายุไม่เกิน 1 ปี, Resource access: **Project → art-erp-dev**, Permissions: Preset **Read-only** แล้วตั้ง **Database** และ **Migrations** เป็น **Read-write** → คัดลอก (โชว์ครั้งเดียว) |
 | `SUPABASE_DB_PASSWORD` | รหัสผ่านฐานข้อมูลจากขั้นที่ 2 ข้อ 3 |
-| `SUPABASE_PROJECT_REF` | Supabase → **Project Settings** → **General** → **Project ID** (ตัวอักษรประมาณ 20 ตัว) |
+| `SUPABASE_PROJECT_REF` | Supabase → **Project Settings** → **General** → **Project ID** (ตัวอักษรหน้า `.supabase.co` ในลิงก์โปรเจกต์ ไม่ใช่ Organization slug) |
 
 วิธีใส่:
 1. GitHub → เปิด repo `art-erp` → **Settings** → **Secrets and variables** → **Actions**
@@ -83,8 +83,9 @@
 3. เชื่อมบัญชี GitHub แล้วเลือก repo `art-erp`
 4. ตั้งค่า:
    - Project name: `art-erp`
-   - Build command: `npx opennextjs-cloudflare build`
-   - Deploy command: `npx opennextjs-cloudflare deploy`
+   - Build command: `npx opennextjs-cloudflare build` (แทนค่าเริ่มต้น `npm run build`)
+   - Deploy command: `npx opennextjs-cloudflare deploy` (แทนค่าเริ่มต้น `npx wrangler deploy`)
+   - ปิด **Enable Preview builds**
 5. เปิด **Advanced settings** → **Build variables** เพิ่ม 2 ตัว:
 
    | ชื่อ | ค่า (หาได้ที่ Supabase → Project Settings → API Keys / Data API) |
@@ -95,7 +96,6 @@
    > สองค่านี้เป็นค่าที่เปิดเผยได้ เพราะเว็บต้องใช้เชื่อมต่อจากเบราว์เซอร์ ระบบความปลอดภัยจริงอยู่ที่สิทธิ์ในฐานข้อมูล
    > แต่ **Secret key / service_role key ห้ามใส่ที่นี่และห้ามส่งในแชต**
 6. กด **Deploy** รอประมาณ 3 นาที จะได้ลิงก์เว็บ เช่น `https://art-erp.<ชื่อบัญชี>.workers.dev`
-7. ในหน้าตั้งค่าเดียวกัน → **Variables and Secrets** (Runtime) ใส่ 2 ค่าเดียวกันอีกครั้ง แล้วกด Deploy ใหม่
 
 ## ขั้นที่ 6: สร้างบัญชีแอดมินคนแรก (ตัวคุณเอง)
 
@@ -112,7 +112,8 @@ insert into core.profiles (id, display_name, roles)
 values ('<User UID ที่คัดลอกมา>', '<ชื่อที่จะแสดง>', '{admin}');
 ```
 
-4. เปิดลิงก์เว็บจากขั้นที่ 5 → เข้าสู่ระบบ → กด **ข้อมูลสินค้า (FG)** ควรเห็น FG 182 รายการ
+4. ถ้า Run ซ้ำแล้วขึ้น `duplicate key` แปลว่ามีอยู่แล้ว ถ้าจะแก้ชื่อให้ใช้ `update core.profiles set display_name = '...' where id = '...';`
+5. เปิดลิงก์เว็บจากขั้นที่ 5 → เข้าสู่ระบบ → กด **ข้อมูลสินค้า (FG)** ควรเห็น FG 182 รายการ
 
 ### บทบาทที่ใช้ได้ (สำหรับเพิ่มพนักงานภายหลัง)
 
@@ -137,3 +138,17 @@ values ('<User UID ที่คัดลอกมา>', '<ชื่อที่�
 | GitHub Actions | ถ้าเกิน 2,000 นาที/เดือน (ไม่น่าเกิน) | ตามใช้ |
 
 **ข้อควรรู้ของแผนฟรี:** Supabase Free จะหยุดฐานข้อมูลเองถ้าไม่มีคนใช้ 7 วัน (กด Restore ในหน้า Supabase ได้ ข้อมูลไม่หาย) และไม่มีสำรองข้อมูลอัตโนมัติ จึงเหมาะกับช่วงทดลองเท่านั้น
+
+## ลืมรหัสเข้าเว็บ ERP
+
+แอดมินตั้งรหัสใหม่ให้ได้ที่ Supabase → **SQL Editor** (รันแล้วลบคำสั่งทิ้ง ห้าม Save):
+
+```sql
+update auth.users
+set encrypted_password = extensions.crypt('รหัสผ่านใหม่', extensions.gen_salt('bf'))
+where email = 'อีเมลที่ใช้ล็อกอิน';
+```
+
+## หลังตั้งค่าเสร็จ: เปิดการยืนยันตัวตน 2 ชั้น (2FA)
+
+เปิดให้ครบทั้ง GitHub, Supabase (ล็อกอินผ่าน GitHub) และ Cloudflare (Profile → Authentication) ใช้แอป Google Authenticator หรือ Microsoft Authenticator และเก็บ Recovery codes ไว้ในที่ปลอดภัย
