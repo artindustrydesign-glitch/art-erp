@@ -49,3 +49,13 @@ it('seed inserts customers and designs insert-only', () => {
   expect(sql).toContain("insert into core.designs");
   expect(sql).toContain("'A001-1'");
 });
+
+it('seed sets design image ids without touching other columns', () => {
+  const s = minimalSheets([fgRow('FG-0001')]);
+  s['Design_ลิงก์'] = [hdr('Design_ลิงก์'), ['A001-1', 'A001', '1', 'พร้อมใช้งาน', 'ขาว'], ['A002-1', 'A002', '1', '', '']];
+  s['Design_รูป'] = [hdr('Design_รูป'), ['A001-1', 'abc'], ['A002-1', '']];
+  const sql = toSeedSql(buildMasterData(s).data);
+  expect(sql).toContain('insert into core.designs (design_id, pattern_code, color_no, design_status, print_color_raw, image_file_id)');
+  expect(sql).toContain("update core.designs d set image_file_id = v.image_file_id from (values\n  ('A001-1', 'abc')\n) v(design_id, image_file_id)"
+    + '\nwhere d.design_id = v.design_id and d.image_file_id is distinct from v.image_file_id;');
+});

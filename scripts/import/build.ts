@@ -17,7 +17,7 @@ export interface FgRow extends FgSpec {
   weightMin: number | null; weightMax: number | null; backingThicknessMm: number | null; backingNote: string | null;
   refQcNo: number | null;
 }
-export interface DesignRow { designId: string; patternCode: string | null; colorNo: string | null; designStatus: string | null; printColorRaw: string | null }
+export interface DesignRow { designId: string; patternCode: string | null; colorNo: string | null; designStatus: string | null; printColorRaw: string | null; imageFileId: string | null }
 export interface MachineRow { machineCode: string; machineGroup: string; product: string; productType: 'WIP' | 'FG'; woPrefix: string | null; note: string | null }
 
 export interface MasterData {
@@ -49,6 +49,7 @@ const HEADERS: Record<string, [number, string][]> = {
     [19, 'นน.พื้นหลัง/ม้วน ART (กก.)'], [20, 'พื้นพิมพ์ หนา (มม.)'], [22, 'ใสทับหน้า หนา (มม.)'], [24, 'สูตร BK'], [26, 'สูตร CL'],
     [27, 'ลำดับใน SD-QC-01'], [38, 'รหัสพื้นหลัง (SF)'], [40, 'รหัสใสทับหน้า (SC)']],
   'Design_ลิงก์': [[0, 'ID'], [1, 'ลาย'], [2, 'สี'], [3, 'สถานะ'], [4, 'สีพื้นพิมพ์']],
+  'Design_รูป': [[0, 'ID'], [1, 'File_ID']],
   'เครื่องจักร': [[0, 'เครื่อง'], [1, 'กลุ่ม'], [2, 'สิ่งที่ผลิต'], [3, 'ประเภท'], [4, 'ตัวนำหน้าเลข WO'], [6, 'หมายเหตุ']],
 };
 
@@ -220,14 +221,16 @@ export function buildMasterData(raw: RawSheets): { data: MasterData; issues: Imp
     if (!seenCustomer.has(k)) { seenCustomer.add(k); customers.push({ name }); }
   }
 
-  // Designs (Design Master snapshot)
+  // Designs (Design Master snapshot). Image file ids come from Design Master columns ID + File_ID (optional sheet).
+  const imageIds = new Map<string, string>();
+  for (const r of raw['Design_รูป'] ? rows('Design_รูป') : []) if (r[0] && r[1]) imageIds.set(r[0], r[1]);
   const designs: DesignRow[] = [];
   const seenDesign = new Set<string>();
   for (const r of raw['Design_ลิงก์'] ? rows('Design_ลิงก์') : []) {
     if (!r[0]) continue;
     if (seenDesign.has(r[0])) { issue('error', 'Design_ลิงก์', r[0], 'รหัสลายซ้ำ ใช้แถวแรก'); continue; }
     seenDesign.add(r[0]);
-    designs.push({ designId: r[0], patternCode: txt(r[1]), colorNo: txt(r[2]), designStatus: txt(r[3]), printColorRaw: txt(r[4]) });
+    designs.push({ designId: r[0], patternCode: txt(r[1]), colorNo: txt(r[2]), designStatus: txt(r[3]), printColorRaw: txt(r[4]), imageFileId: imageIds.get(r[0]) ?? null });
   }
 
   return {

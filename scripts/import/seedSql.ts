@@ -18,6 +18,14 @@ function upsert(table: string, cols: string[], pk: string[], rows: V[][]): strin
     `\non conflict (${pk.join(', ')}) do nothing;\n`;
 }
 
+/** Design image ids always follow Design Master (they are not edited in the app); only this column is updated. */
+function designImages(rows: [string, string][]): string {
+  if (rows.length === 0) return '';
+  return 'update core.designs d set image_file_id = v.image_file_id from (values\n' +
+    rows.map(r => `  (${r.map(lit).join(', ')})`).join(',\n') +
+    '\n) v(design_id, image_file_id)\nwhere d.design_id = v.design_id and d.image_file_id is distinct from v.image_file_id;\n';
+}
+
 /** Insert-only seed for the core master tables, in foreign-key order. Existing rows are never changed. */
 export function toSeedSql(d: MasterData): string {
   return [
@@ -46,8 +54,9 @@ export function toSeedSql(d: MasterData): string {
     upsert('machines', ['machine_code', 'machine_group', 'product', 'product_type', 'wo_prefix', 'note'], ['machine_code', 'product'],
       d.machines.map(m => [m.machineCode, m.machineGroup, m.product, m.productType, m.woPrefix, m.note])),
     upsert('customers', ['name'], ['name'], d.customers.map(c => [c.name])),
-    upsert('designs', ['design_id', 'pattern_code', 'color_no', 'design_status', 'print_color_raw'], ['design_id'],
-      d.designs.map(x => [x.designId, x.patternCode, x.colorNo, x.designStatus, x.printColorRaw])),
+    upsert('designs', ['design_id', 'pattern_code', 'color_no', 'design_status', 'print_color_raw', 'image_file_id'], ['design_id'],
+      d.designs.map(x => [x.designId, x.patternCode, x.colorNo, x.designStatus, x.printColorRaw, x.imageFileId])),
+    designImages(d.designs.filter(x => x.imageFileId).map(x => [x.designId, x.imageFileId!])),
     'commit;',
     '',
   ].join('\n');
