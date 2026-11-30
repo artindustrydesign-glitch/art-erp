@@ -23,14 +23,12 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="grid min-h-screen place-items-center bg-[radial-gradient(ellipse_at_top,_#fbe3e1,_#eef1f4_60%)] px-4">
+    <main className="grid min-h-screen place-items-center bg-[radial-gradient(ellipse_at_top,_#fde4e3,_#eef1f4_60%)] px-4">
       <div className="w-full max-w-sm">
-        <div className="mb-6 flex flex-col items-center gap-3 text-center">
-          <span className="grid h-14 w-14 place-items-center rounded-2xl bg-brand-600 font-display text-lg font-bold text-white shadow-lg shadow-brand-600/30">ART</span>
-          <div>
-            <h1 className="text-2xl font-semibold">ART ERP</h1>
-            <p className="text-sm text-slate-500">บริษัท อาร์ตอุตสาหกรรม จำกัด</p>
-          </div>
+        <div className="mb-6 flex flex-col items-center gap-2 text-center">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/art-logo.png" alt="ART Industry Co., Ltd." className="w-64 max-w-full" />
+          <h1 className="text-xl font-semibold text-slate-700">ระบบ ERP</h1>
         </div>
         <form onSubmit={onSubmit} className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-900/5">
           <label className={label}>อีเมล<input name="email" type="email" required autoComplete="email" className={input} /></label>

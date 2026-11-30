@@ -30,9 +30,13 @@ export default async function PrintOrder({ params }: { params: Promise<{ id: str
       <div className="no-print mb-4 flex justify-end"><PrintButton /></div>
 
       <header className="flex items-start justify-between border-b-2 border-black pb-2">
-        <div>
-          <h1 className="text-xl font-bold">ใบสั่งผลิตสินค้า</h1>
-          <p className="text-[11px]">บริษัท อาร์ตอุตสาหกรรม จำกัด · FM-SA-04</p>
+        <div className="flex items-center gap-4">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/art-logo-sm.png" alt="ART Industry Co., Ltd." className="h-12 w-auto" />
+          <div>
+            <h1 className="text-xl font-bold">ใบสั่งผลิตสินค้า</h1>
+            <p className="text-[11px]">บริษัท อาร์ตอุตสาหกรรม จำกัด · FM-SA-04</p>
+          </div>
         </div>
         <div className="text-right">
           <p className="text-lg font-bold">{order.woNo ?? `(${STATUS_LABEL[order.status]})`}</p>

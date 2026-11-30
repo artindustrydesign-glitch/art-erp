@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = { title: 'ART ERP', description: 'ระบบ ERP อาร์ตอุตสาหกรรม' };
-export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#d0281f' };
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#e02a29' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

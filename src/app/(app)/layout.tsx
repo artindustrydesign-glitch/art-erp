@@ -17,12 +17,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <div className="min-h-screen">
       <header className="no-print sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2">
-          <Link href="/" className="flex items-center gap-2">
-            <span className="grid h-9 w-9 place-items-center rounded-lg bg-brand-600 font-display text-sm font-bold text-white">ART</span>
-            <span className="leading-tight">
-              <span className="block font-display text-base font-semibold">ART ERP</span>
-              <span className="block text-[11px] text-slate-500">อาร์ตอุตสาหกรรม</span>
-            </span>
+          <Link href="/" className="flex items-center gap-2.5" aria-label="ART ERP หน้าหลัก">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/art-logo-sm.png" alt="ART Industry Co., Ltd." className="h-11 w-auto" />
+            <span className="hidden border-l border-slate-200 pl-2.5 font-display text-base font-semibold text-slate-700 sm:block">ERP</span>
           </Link>
           <div className="order-3 w-full sm:order-none sm:w-auto sm:flex-1"><NavLinks items={items} /></div>
           <div className="ml-auto flex items-center gap-3">
