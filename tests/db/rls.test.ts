@@ -50,3 +50,20 @@ describe('master data RLS', () => {
     expect(all).toBe(3);
   });
 });
+
+describe('read access requires an active profile (final review fix)', () => {
+  const NOPROFILE_UID = '00000000-0000-0000-0000-0000000000d1';
+
+  it('inactive user cannot read master data', async () => {
+    await asService(db, c => c.query('update core.profiles set active=false where id=$1', [SALES_UID]));
+    const n = await asUser(db, SALES_UID, c => c.query('select count(*)::int n from core.fg_master').then(r => r.rows[0].n));
+    expect(n).toBe(0);
+    await asService(db, c => c.query('update core.profiles set active=true where id=$1', [SALES_UID]));
+  });
+
+  it('signed-in user without a profile cannot read master data', async () => {
+    await asService(db, c => c.query(`insert into auth.users(id,email) values ($1,'new@x')`, [NOPROFILE_UID]));
+    const n = await asUser(db, NOPROFILE_UID, c => c.query('select count(*)::int n from core.formula_header').then(r => r.rows[0].n));
+    expect(n).toBe(0);
+  });
+});
