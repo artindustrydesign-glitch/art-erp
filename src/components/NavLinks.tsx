@@ -68,8 +68,23 @@ function Logo() {
 /** Left menu: fixed on large screens, a slide-in drawer (☰) on phones and tablets. */
 export default function Sidebar({ sections, user }: { sections: NavSection[]; user: React.ReactNode }) {
   const [open, setOpen] = useState(false);
+  const [wide, setWide] = useState(true); // lg and up: the menu is always shown
   const path = usePathname();
   useEffect(() => setOpen(false), [path]);
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const sync = () => { setWide(mq.matches); if (mq.matches) setOpen(false); };
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+  // lock page scroll behind the open drawer
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = prev; };
+  }, [open]);
   useEffect(() => {
     if (!open) return;
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
@@ -91,7 +106,7 @@ export default function Sidebar({ sections, user }: { sections: NavSection[]; us
       {/* drawer */}
       {open && <div className="no-print fixed inset-0 z-40 bg-slate-900/40 lg:hidden" onClick={() => setOpen(false)} aria-hidden />}
       <aside className={`no-print fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-slate-200 bg-white transition-transform duration-200 lg:translate-x-0
-        ${open ? 'translate-x-0 shadow-xl' : '-translate-x-full'}`} aria-label="เมนู">
+        ${open ? 'translate-x-0 shadow-xl lg:shadow-none' : '-translate-x-full'}`} aria-label="เมนู" inert={!open && !wide}>
         <div className="flex items-center justify-between px-4 py-4">
           <Logo />
           <button type="button" onClick={() => setOpen(false)} aria-label="ปิดเมนู" className="grid h-9 w-9 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 lg:hidden">✕</button>

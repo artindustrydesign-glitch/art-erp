@@ -25,6 +25,13 @@ const count = (uid: string, table: string) =>
   asUser(db, uid, c => c.query(`select count(*)::int n from ${table}`).then(r => r.rows[0].n as number));
 
 describe('formulas visible only to production and planning', () => {
+  it('executive cannot read formula rows through the audit log; admin can', async () => {
+    const q = `select count(*)::int n from core.audit_log where table_name in ('formula_header','formula_line')`;
+    expect(await asUser(db, EXEC, c => c.query(q).then(r => r.rows[0].n))).toBe(0);
+    expect(await asUser(db, EXEC, c => c.query(`select count(*)::int n from core.audit_log`).then(r => r.rows[0].n))).toBeGreaterThan(0);
+    expect(await asUser(db, '00000000-0000-0000-0000-0000000000c1', c => c.query(q).then(r => r.rows[0].n))).toBeGreaterThan(0);
+  });
+
   for (const table of ['core.formula_header', 'core.formula_line', 'sales.wo_bom_snapshots']) {
     it(`sales, manager and executive cannot read ${table}`, async () => {
       for (const u of [U.exp, U.dom, U.mgr, EXEC]) expect(await count(u, table)).toBe(0);

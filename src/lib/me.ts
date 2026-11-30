@@ -8,7 +8,8 @@ export async function getMe(supabase: SupabaseClient): Promise<Me | null> {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return null;
   const { data } = await supabase.schema('core').from('profiles').select('display_name, roles, active').eq('id', user.id).maybeSingle();
-  const roles = new Set<Role>((data?.roles ?? []) as Role[]);
+  // Deactivated accounts hold no roles (the database refuses them anyway).
+  const roles = new Set<Role>((data?.active ? data.roles ?? [] : []) as Role[]);
   const team = roles.has('admin') ? null : roles.has('sales_export') ? 'export' : roles.has('sales_domestic') ? 'domestic' : null;
   return { id: user.id, displayName: data?.display_name ?? user.email ?? '', roles, team, active: data?.active ?? false };
 }

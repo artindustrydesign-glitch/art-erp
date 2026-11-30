@@ -5,13 +5,19 @@ import { ROLE_LABEL } from '@/lib/roleLabels';
 import { signOut } from '@/lib/auth/actions';
 import Sidebar from '@/components/NavLinks';
 
+/** First letter for the avatar, skipping Thai leading vowels (เ แ โ ใ ไ). */
+function initial(name: string | undefined): string {
+  const t = (name ?? '').trim().replace(/^[เแโใไ]+/, '');
+  return t.charAt(0) || '?';
+}
+
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const me = await getMe(await createServerSupabase());
   const roles = me ? [...me.roles] : [];
   const user = (
     <div className="flex items-center gap-3">
       <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-50 font-display text-sm font-semibold text-brand-700">
-        {(me?.displayName ?? '?').trim().charAt(0)}
+        {initial(me?.displayName)}
       </span>
       <div className="min-w-0 flex-1 leading-tight">
         <span className="block truncate text-sm font-medium">{me?.displayName}</span>

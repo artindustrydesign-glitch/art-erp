@@ -42,9 +42,11 @@ export async function rejectFgRequest(requestId: string, reason: string): Promis
   const { data: req } = await db.from('fg_requests').select('note').eq('request_id', requestId).maybeSingle();
   const { data: { user } } = await supa.auth.getUser();
   const note = [req?.note, `ไม่อนุมัติ: ${reason.trim()}`].filter(Boolean).join(' | ');
-  const { error } = await db.from('fg_requests').update({ status: 'rejected', note, resolved_by: user?.id, resolved_at: new Date().toISOString() }).eq('request_id', requestId);
+  const { error, count } = await db.from('fg_requests')
+    .update({ status: 'rejected', note, resolved_by: user?.id, resolved_at: new Date().toISOString() }, { count: 'exact' }).eq('request_id', requestId);
   revalidatePath('/master/fg-requests');
-  return error ? { ok: false, error: toRpcError(error) } : { ok: true };
+  if (error) return { ok: false, error: toRpcError(error) };
+  return count ? { ok: true } : { ok: false, error: 'ไม่มีสิทธิ์ตอบคำขอนี้ หรือไม่พบคำขอ' };
 }
 
 function fkMessage(msg: string): string {

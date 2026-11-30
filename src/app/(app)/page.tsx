@@ -38,7 +38,7 @@ export default async function Home() {
 
   return (
     <Page title={`${greet} ${me?.displayName ?? ''}`} subtitle={new Date().toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}>
-      {isAdmin(me) && <Note title="บัญชีผู้ดูแลระบบดูได้ทุกหน้า แต่ทำรายการแทนฝ่ายอื่นไม่ได้">ถ้าต้องอนุมัติหรือแก้ไขแทน ให้เพิ่มบทบาทของฝ่ายนั้นให้บัญชีนี้ก่อน</Note>}
+      {isAdmin(me) && <Note title="บัญชีผู้ดูแลระบบดูได้ทุกหน้า แต่ทำรายการแทนฝ่ายอื่นไม่ได้">ถ้าต้องอนุมัติ ยืนยันวันนัด หรือแก้ FG แทน ให้เพิ่มบทบาทนั้นให้บัญชีนี้ก่อน · การเปิดหรือแก้ใบสั่งของทีมขายต้องใช้บัญชีพนักงานขาย</Note>}
       {me && !me.roles.size && <Note title="บัญชีนี้ยังไม่ได้รับสิทธิ์ใช้งาน">ให้ผู้ดูแลระบบกำหนดบทบาทก่อน</Note>}
       <div className="grid gap-3 md:grid-cols-2">
         {me?.team && <Tile href="/sales/new" icon="orders" title="เปิดใบสั่งผลิตใหม่" text="เลือกลูกค้าและสเปค ระบบเลือก FG ให้อัตโนมัติ" />}

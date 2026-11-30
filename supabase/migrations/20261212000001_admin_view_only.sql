@@ -44,3 +44,11 @@ begin
   update sales.production_orders set status = 'cancelled', cancelled_reason = trim(p_reason) where order_id = p_order;
 end
 $$;
+
+-- Formula secrecy: the audit log stores full formula rows (qty, density). Executives read the audit log but must not
+-- see formulas, so formula tables are readable there only by formula readers (planning, production, bom_admin, admin).
+drop policy audit_read on core.audit_log;
+create policy audit_read on core.audit_log for select to authenticated
+  using ((select core.has_role('admin'))
+         or ((select core.has_role('executive'))
+             and (table_name not in ('formula_header', 'formula_line') or (select core.can_see_formulas()))));
