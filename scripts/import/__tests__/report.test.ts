@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest';
+import { buildMasterData } from '../build';
+import { renderIssuesReport } from '../report';
+import { toSeedSql } from '../seedSql';
+import { fgRow, minimalSheets } from './fixtures';
+
+describe('renderIssuesReport', () => {
+  it('report lists FG status counts', () => {
+    const { data, issues } = buildMasterData(minimalSheets([fgRow('FG-0001'), fgRow('FG-0002', { 3: '54' })]));
+    const md = renderIssuesReport(data, issues);
+    expect(md).toContain('รอกรอกความหนาพื้นพิมพ์/ใส');
+    expect(md).toMatch(/\| รอกรอกความหนาพื้นพิมพ์\/ใส \| 2 \|/);
+    expect(md).toContain('สูตรยังเป็นค่าตัวอย่าง');
+    expect(md).toContain('| FG_Master | 2 |');
+  });
+
+  it('lists errors before warnings', () => {
+    const s = minimalSheets([fgRow('FG-0001'), fgRow('FG-0001')]);
+    const { data, issues } = buildMasterData(s);
+    const md = renderIssuesReport(data, issues);
+    expect(md.indexOf('ข้อผิดพลาด')).toBeLessThan(md.indexOf('คำเตือน'));
+  });
+});
+
+describe('toSeedSql', () => {
+  it('seed SQL orders by FK and escapes quotes', () => {
+    const { data } = buildMasterData(minimalSheets([fgRow('FG-0001', { 2: "MR. O'NEIL" })]));
+    const sql = toSeedSql(data);
+    expect(sql).toContain("'MR. O''NEIL'");
+    expect(sql.indexOf('insert into core.rm_master')).toBeLessThan(sql.indexOf('insert into core.formula_line'));
+    expect(sql.indexOf('insert into core.sf_master')).toBeLessThan(sql.indexOf('insert into core.fg_master'));
+    expect(sql).toContain('on conflict');
+  });
+
+  it('writes null for missing numbers and arrays for customers', () => {
+    const { data } = buildMasterData(minimalSheets([fgRow('FG-0001', { 2: 'A, B' })]));
+    const sql = toSeedSql(data);
+    expect(sql).toContain("array['A','B']::text[]");
+    expect(sql).toMatch(/'FG-0001'.*null/);
+  });
+});

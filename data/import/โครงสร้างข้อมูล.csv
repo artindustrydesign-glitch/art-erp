@@ -1,0 +1,187 @@
+ชีต,api_table,ประเภท,คอลัมน์,หัวคอลัมน์,api_field,ชนิดข้อมูล,คีย์ / ความสัมพันธ์,กรอก / คำนวณ,คำอธิบาย
+ค่าตั้งต้น,settings,ตั้งค่า,A,รายการ,setting_name,text,PK,กรอก,ชื่อค่าตั้งต้น
+ค่าตั้งต้น,settings,ตั้งค่า,B,ค่า,setting_value,number/text,,กรอก,"B2 พิกัด นน., B3 เผื่อสูญเสีย, B6 สูตร PF ประมาณ"
+ค่าตั้งต้น,settings,ตั้งค่า,C,หมายเหตุ,note,text,,กรอก,
+RM_Master,rm_master,Master,A,รหัส RM,rm_code,text,PK,กรอก,"RM-Cxxx compound, RM-Gxxx สีผง, RM-Pxxx บรรจุภัณฑ์"
+RM_Master,rm_master,Master,B,ชื่อวัตถุดิบ,rm_name,text,,กรอก,
+RM_Master,rm_master,Master,C,กลุ่ม,rm_group,text,,กรอก,Compound / สี/Pigment / บรรจุภัณฑ์
+RM_Master,rm_master,Master,D,หน่วย,uom,text,,กรอก,กก. หรือ ชิ้น
+RM_Master,rm_master,Master,E,หมายเหตุ,note,text,,กรอก,
+สูตร_หัว,formula_header,Master,A,รหัสสูตร,formula_code,text,PK,กรอก,BK-xx / PF-xx / CL-xx
+สูตร_หัว,formula_header,Master,B,ชนิด,formula_type,enum,,กรอก,"BK, PF, CL"
+สูตร_หัว,formula_header,Master,C,ชื่อสูตร,formula_name,text,,กรอก,
+สูตร_หัว,formula_header,Master,D,ความหนาแน่น (g/cm³),density,number,,กรอก,ใช้แปลงความหนาเป็น กก./ตร.ม.
+สูตร_หัว,formula_header,Master,E,รวม PHR,total_qty,number,,คำนวณ,ผลรวมปริมาณใน formula_line
+สูตร_หัว,formula_header,Master,F,หมายเหตุ,note,text,,กรอก,
+สูตร_หัว,formula_header,Master,G,การผูกใช้งาน (เตือน),usage_warning,text,,คำนวณ,นับจำนวน FG / รายการ WO / สีพื้นพิมพ์ ที่ผูกสูตรนี้
+สูตร_รายการ,formula_line,Master (รายการ),A,รหัสสูตร,formula_code,text,"PK1, FK → formula_header",กรอก,
+สูตร_รายการ,formula_line,Master (รายการ),B,รหัส RM,rm_code,text,"PK2, FK → rm_master",กรอก,
+สูตร_รายการ,formula_line,Master (รายการ),C,ชื่อวัตถุดิบ,rm_name,text,,คำนวณ,จาก rm_master
+สูตร_รายการ,formula_line,Master (รายการ),D,ปริมาณ,qty,number,,กรอก,PHR หรือ กก./Batch
+สูตร_รายการ,formula_line,Master (รายการ),E,สัดส่วน (%),ratio,number (0-1),,คำนวณ,qty / total_qty ของสูตร
+สูตร_รายการ,formula_line,Master (รายการ),F,เตือน,line_warning,text,,คำนวณ,เตือนเมื่อสูตรผูกอยู่ / ไม่พบรหัสสูตร / ไม่พบรหัส RM
+สีพื้นพิมพ์,print_color,Master,A,รหัสสี,color_code,text,PK,กรอก,C01-C30
+สีพื้นพิมพ์,print_color,Master,B,ชื่อสีพื้นพิมพ์,color_name,text,Unique,กรอก,ชื่อตามสูตร ART_69
+สีพื้นพิมพ์,print_color,Master,C,สูตร PF,formula_code,text,FK → formula_header,กรอก,
+สีพื้นพิมพ์,print_color,Master,D,จำนวน ID ใน Design Master,design_count,number,,คำนวณ,
+สีพื้นพิมพ์,print_color,Master,E,หมายเหตุ,note,text,,คำนวณ,
+สี_ชื่อเรียก,color_alias,Mapping,A,ชื่อใน Design Master,alias_name,text,PK,กรอก,ชื่อสีตามที่พิมพ์ใน Design Master
+สี_ชื่อเรียก,color_alias,Mapping,B,ชื่อสีมาตรฐาน,color_name,text,FK → print_color.color_name,กรอก,
+สี_ชื่อเรียก,color_alias,Mapping,C,จำนวน ID,design_count,number,,คำนวณ,
+สี_ชื่อเรียก,color_alias,Mapping,D,หมายเหตุ,note,text,,กรอก,
+Design_ลิงก์,design_master,อ่านอย่างเดียว (IMPORTRANGE),A,ID,design_id,text,PK,ระบบดึง,รหัสลาย เช่น A001-5
+Design_ลิงก์,design_master,อ่านอย่างเดียว (IMPORTRANGE),B,ลาย,pattern_code,text,,ระบบดึง,
+Design_ลิงก์,design_master,อ่านอย่างเดียว (IMPORTRANGE),C,สี,color_no,text,,ระบบดึง,
+Design_ลิงก์,design_master,อ่านอย่างเดียว (IMPORTRANGE),D,สถานะ,design_status,text,,ระบบดึง,พร้อมใช้งาน / ยกเลิก / มีตำหนิ ...
+Design_ลิงก์,design_master,อ่านอย่างเดียว (IMPORTRANGE),E,สีพื้นพิมพ์,print_color_raw,text,FK → color_alias.alias_name,ระบบดึง,
+FG_Master,fg_master,Master,A,รหัส FG,fg_code,text,PK,กรอก,FG-0001 เลขรัน
+FG_Master,fg_master,Master,B,สเปคฐาน,spec_text,text,,คำนวณ,ข้อความสเปครวม
+FG_Master,fg_master,Master,C,ลูกค้า (อ้างอิง SD-QC-01),ref_customers,text,,กรอก,ข้อมูลอ้างอิงเท่านั้น
+FG_Master,fg_master,Master,D,หน้ากว้าง (นิ้ว หรือ M),width_input,number/text,,กรอก,เช่น 72 หรือ 2M
+FG_Master,fg_master,Master,E,หน้ากว้าง (ม.),width_m,number,,คำนวณ,
+FG_Master,fg_master,Master,F,หนา (มม.),thickness_mm,number,,กรอก,
+FG_Master,fg_master,Master,G,ยาว,length,number,,กรอก,
+FG_Master,fg_master,Master,H,หน่วย (Y/M),length_uom,enum,,กรอก,Y หรือ M
+FG_Master,fg_master,Master,I,ยาวตั้ง (หลา),set_length_yd,number,,กรอก,รวมเผื่อ +2%
+FG_Master,fg_master,Master,J,ยาวตั้ง (ม.),set_length_m,number,,คำนวณ,
+FG_Master,fg_master,Master,K,EMBOSS หน้า,emboss_front,text,,กรอก,
+FG_Master,fg_master,Master,L,EMBOSS หลัง,emboss_back,text,,กรอก,
+FG_Master,fg_master,Master,M,แกน (กว้าง*รู*หนา),core_spec,text,,กรอก,
+FG_Master,fg_master,Master,N,นน. MIN (กก.),weight_min,number,,กรอก,
+FG_Master,fg_master,Master,O,นน. เฉลี่ย (กก.),weight_std,number,,กรอก,
+FG_Master,fg_master,Master,P,นน. MAX (กก.),weight_max,number,,กรอก,
+FG_Master,fg_master,Master,Q,พื้นหลัง กว้าง (นิ้ว),backing_width_in,number,,กรอก,
+FG_Master,fg_master,Master,R,พื้นหลัง หนา (มม.),backing_thickness_mm,number,,กรอก,
+FG_Master,fg_master,Master,S,พื้นหลัง ยาว/ม้วน (หลา),backing_roll_yd,number,,กรอก,
+FG_Master,fg_master,Master,T,นน.พื้นหลัง/ม้วน ART (กก.),backing_roll_kg,number,,กรอก,
+FG_Master,fg_master,Master,U,พื้นพิมพ์ หนา (มม.),pf_thickness_mm,number,,กรอก,0.040/0.060/0.080
+FG_Master,fg_master,Master,V,(ไม่ใช้),unused_v,-,,-,ลายพิมพ์ย้ายไป wo_line
+FG_Master,fg_master,Master,W,ใสทับหน้า หนา (มม.),cl_thickness_mm,number,,กรอก,0.008/0.016 ฯลฯ — ใช้คำนวณเมื่อยังไม่ผูก cl_sf_code; ถ้าผูกแล้วใช้เทียบกับความหนา SC
+FG_Master,fg_master,Master,X,โลโก้/สกรีนหลัง,back_logo,text,ดึงจาก sf_master.back_print ผ่าน backing_sf_code,คำนวณ,ยึดตามสเปคพื้นหลัง (AM) — ห้ามพิมพ์เอง จะเปลี่ยนโลโก้ให้เปลี่ยนรหัสพื้นหลัง
+FG_Master,fg_master,Master,Y,สูตร BK,bk_formula_code,text,FK → formula_header,กรอก,
+FG_Master,fg_master,Master,Z,สูตร PF (ประมาณ),pf_formula_est,text,FK → formula_header,คำนวณ,จาก settings B6
+FG_Master,fg_master,Master,AA,สูตร CL,cl_formula_code,text,FK → formula_header,กรอก,
+FG_Master,fg_master,Master,AB,ลำดับใน SD-QC-01,ref_qc_no,number,,กรอก,
+FG_Master,fg_master,Master,AC,พื้นที่สินค้า (ตร.ม./ม้วน),fg_area_m2,number,,คำนวณ,
+FG_Master,fg_master,Master,AD,พื้นที่ผลิตรวมขอบ,prod_area_m2,number,,คำนวณ,
+FG_Master,fg_master,Master,AE,พื้นหลัง (กก./ตร.ม.),backing_kg_m2,number,,คำนวณ,
+FG_Master,fg_master,Master,AF,SF-BK (กก./ม้วน),bk_kg_per_roll,number,,คำนวณ,
+FG_Master,fg_master,Master,AG,SF-PF (กก./ม้วน),pf_kg_per_roll_est,number,,คำนวณ,
+FG_Master,fg_master,Master,AH,SF-CL (กก./ม้วน),cl_kg_per_roll,number,,คำนวณ,
+FG_Master,fg_master,Master,AI,รวม Compound (กก./ม้วน),compound_kg_per_roll,number,,คำนวณ,
+FG_Master,fg_master,Master,AJ,นน.สุทธิคำนวณ หักขอบ,net_weight_calc,number,,คำนวณ,
+FG_Master,fg_master,Master,AK,ต่างจาก นน.เฉลี่ย,weight_diff_pct,number,,คำนวณ,
+FG_Master,fg_master,Master,AL,สถานะ,spec_status,text,,คำนวณ,
+WO,wo_header,Transaction (หัว),A,เลขที่ WO,wo_no,text,PK,กรอก,WO-YYMM-NNNN
+FG_Master,fg_master,Master,AO,รหัสใสทับหน้า (SC),cl_sf_code,text,FK → sf_master.sf_code (ชนิด CL),กรอก,เลือกจาก dropdown; ถ้ามี ใช้ กก./ตร.ม. ของ SC คำนวณ cl_kg_per_roll
+FG_Master,fg_master,Master,AP,ใสที่ตรงสเปค (แนะนำ),cl_sf_suggest,text,,คำนวณ,SC ความหนาตรง cl_thickness_mm หน้ากว้างแคบสุดที่ ≥ backing_width_in
+WO,wo_header,Transaction (หัว),B,วันที่สั่ง,order_date,date,,กรอก,
+WO,wo_header,Transaction (หัว),C,เลขที่ PI,pi_no,text,กลุ่ม (PI 1 : WO หลายใบ),กรอก,เลข PI ที่เซลล์รัน
+WO,wo_header,Transaction (หัว),D,ลูกค้า,customer,text,,กรอก,
+WO,wo_header,Transaction (หัว),E,กำหนดเสร็จ,due_date,date,,กรอก,
+WO,wo_header,Transaction (หัว),F,สถานะ,wo_status,enum,,กรอก,รอผลิต / กำลังผลิต / เสร็จ / ยกเลิก
+WO,wo_header,Transaction (หัว),G,จำนวนรายการ,line_count,number,,คำนวณ,
+WO,wo_header,Transaction (หัว),H,รวม (ม้วน),total_rolls,number,,คำนวณ,
+WO,wo_header,Transaction (หัว),I,SF-BK (กก.),bk_kg,number,,คำนวณ,
+WO,wo_header,Transaction (หัว),J,SF-PF (กก.),pf_kg,number,,คำนวณ,
+WO,wo_header,Transaction (หัว),K,SF-CL (กก.),cl_kg,number,,คำนวณ,
+WO,wo_header,Transaction (หัว),L,แกน (ชิ้น),core_qty,number,,คำนวณ,
+WO,wo_header,Transaction (หัว),M,หมายเหตุ,note,text,,กรอก,
+WO,wo_header,Transaction (หัว),N,ผลิตแล้ว (ม้วน),produced_rolls,number,,คำนวณ,
+WO,wo_header,Transaction (หัว),O,ความคืบหน้า,progress_pct,number,,คำนวณ,
+WO_รายการ,wo_line,Transaction (รายการ),A,เลขที่ WO,wo_no,text,"PK1, FK → wo_header",กรอก,
+WO_รายการ,wo_line,Transaction (รายการ),B,ลำดับ,line_no,number,PK2,กรอก,"1,2,3 ในแต่ละ WO"
+WO_รายการ,wo_line,Transaction (รายการ),C,รหัส FG,fg_code,text,FK → fg_master,กรอก,
+WO_รายการ,wo_line,Transaction (รายการ),D,สเปคฐาน,spec_text,text,,คำนวณ,
+WO_รายการ,wo_line,Transaction (รายการ),E,รหัสลาย,design_id,text,FK → design_master,กรอก,
+WO_รายการ,wo_line,Transaction (รายการ),F,สีพื้นพิมพ์,color_name,text,FK → print_color,คำนวณ,
+WO_รายการ,wo_line,Transaction (รายการ),G,สถานะลาย,design_status,text,,คำนวณ,
+WO_รายการ,wo_line,Transaction (รายการ),H,จำนวน (ม้วน),qty_rolls,number,,กรอก,
+WO_รายการ,wo_line,Transaction (รายการ),I,สูตร BK,bk_formula_code,text,,คำนวณ,
+WO_รายการ,wo_line,Transaction (รายการ),J,SF-BK (กก.),bk_kg,number,,คำนวณ,
+WO_รายการ,wo_line,Transaction (รายการ),K,สูตร PF,pf_formula_code,text,,คำนวณ,ตามสีพื้นพิมพ์
+WO_รายการ,wo_line,Transaction (รายการ),L,SF-PF (กก.),pf_kg,number,,คำนวณ,
+WO_รายการ,wo_line,Transaction (รายการ),M,สูตร CL,cl_formula_code,text,,คำนวณ,
+WO_รายการ,wo_line,Transaction (รายการ),N,SF-CL (กก.),cl_kg,number,,คำนวณ,
+WO_รายการ,wo_line,Transaction (รายการ),O,ขนาดแกน,core_spec,text,,คำนวณ,
+WO_รายการ,wo_line,Transaction (รายการ),P,โลโก้หลัง,back_logo,text,,คำนวณ,
+WO_รายการ,wo_line,Transaction (รายการ),Q,หมายเหตุ,note,text,,กรอก,
+WO_รายการ,wo_line,Transaction (รายการ),R,ตรวจสอบ,check_status,text,,คำนวณ,ต้องเป็น OK
+WO_รายการ,wo_line,Transaction (รายการ),S,คีย์,line_key,text,Unique (wo_no|line_no),คำนวณ,
+WO_รายการ,wo_line,Transaction (รายการ),T,ผลิตแล้ว (ม้วน),produced_rolls,number,,คำนวณ,
+WO_รายการ,wo_line,Transaction (รายการ),U,คงเหลือ (ม้วน),remaining_rolls,number,,คำนวณ,
+รับวัตถุดิบ,rm_receipt,Transaction,A,วันที่รับ,receipt_date,date,,กรอก,
+รับวัตถุดิบ,rm_receipt,Transaction,B,เลขล็อตภายใน,lot_no,text,PK,กรอก,RL-YYMMDD-NN
+รับวัตถุดิบ,rm_receipt,Transaction,C,รหัส RM,rm_code,text,FK → rm_master,กรอก,
+รับวัตถุดิบ,rm_receipt,Transaction,D,ชื่อวัตถุดิบ,rm_name,text,,คำนวณ,
+รับวัตถุดิบ,rm_receipt,Transaction,E,ผู้ขาย,supplier,text,,กรอก,
+รับวัตถุดิบ,rm_receipt,Transaction,F,ล็อตผู้ขาย,supplier_lot,text,,กรอก,
+รับวัตถุดิบ,rm_receipt,Transaction,G,จำนวนรับ (กก.),qty_kg,number,,กรอก,
+รับวัตถุดิบ,rm_receipt,Transaction,H,ผล QC,qc_result,enum,,กรอก,รอตรวจ / ผ่าน / ไม่ผ่าน
+รับวัตถุดิบ,rm_receipt,Transaction,I,เบิกใช้แล้ว (กก.),used_kg,number,,คำนวณ,
+รับวัตถุดิบ,rm_receipt,Transaction,J,คงเหลือ (กก.),balance_kg,number,,คำนวณ,
+รับวัตถุดิบ,rm_receipt,Transaction,K,ที่เก็บ,location,text,,กรอก,
+ผสม_Batch,batch,Transaction (หัว),A,เลขที่ Batch,batch_no,text,PK,กรอก,CB-YYMMDD-NN
+ผสม_Batch,batch,Transaction (หัว),B,วันที่ผสม,mix_date,date,,กรอก,
+ผสม_Batch,batch,Transaction (หัว),C,รหัสสูตร,formula_code,text,FK → formula_header,กรอก,
+ผสม_Batch,batch,Transaction (หัว),D,ชนิด,formula_type,text,,คำนวณ,
+ผสม_Batch,batch,Transaction (หัว),E,น้ำหนักรวม (กก.),total_kg,number,,คำนวณ,รวมจาก batch_line
+ผสม_Batch,batch,Transaction (หัว),F,ผู้ผสม,operator,text,,กรอก,
+ผสม_Batch,batch,Transaction (หัว),G,หมายเหตุ,note,text,,กรอก,
+ผสม_Batch,batch,Transaction (หัว),H,จัดสรรให้ WO แล้ว (กก.),allocated_kg,number,,คำนวณ,
+ผสม_Batch,batch,Transaction (หัว),I,คงเหลือ (กก.),unallocated_kg,number,,คำนวณ,
+ผสม_Batch_WO,batch_wo,Link (Batch : WO หลายต่อหลาย),A,เลขที่ Batch,batch_no,text,"PK1, FK → batch",กรอก,
+ผสม_Batch_WO,batch_wo,Link (Batch : WO หลายต่อหลาย),B,เลขที่ WO,wo_no,text,"PK2, FK → wo_header",กรอก,
+ผสม_Batch_WO,batch_wo,Link (Batch : WO หลายต่อหลาย),C,ลำดับรายการ (ถ้ามี),line_no,number,"PK3 (ว่างได้), FK → wo_line",กรอก,
+ผสม_Batch_WO,batch_wo,Link (Batch : WO หลายต่อหลาย),D,จัดสรร (กก.),allocated_kg,number,,กรอก,
+ผสม_Batch_WO,batch_wo,Link (Batch : WO หลายต่อหลาย),E,สูตร,formula_code,text,,คำนวณ,
+ผสม_Batch_WO,batch_wo,Link (Batch : WO หลายต่อหลาย),F,ตรวจสอบ,check_status,text,,คำนวณ,เตือนเมื่อจัดสรรเกิน
+ผสม_Batch_WO,batch_wo,Link (Batch : WO หลายต่อหลาย),G,คีย์,link_key,text,Unique,คำนวณ,
+ผสม_รายการ,batch_line,Transaction (รายการ),A,เลขที่ Batch,batch_no,text,FK → batch,กรอก,
+ผสม_รายการ,batch_line,Transaction (รายการ),B,รหัส RM,rm_code,text,FK → rm_master,กรอก,
+ผสม_รายการ,batch_line,Transaction (รายการ),C,ชื่อวัตถุดิบ,rm_name,text,,คำนวณ,
+ผสม_รายการ,batch_line,Transaction (รายการ),D,เลขล็อตภายใน,lot_no,text,FK → rm_receipt,กรอก,
+ผสม_รายการ,batch_line,Transaction (รายการ),E,ใช้ (กก.),qty_kg,number,,กรอก,
+ผสม_รายการ,batch_line,Transaction (รายการ),F,ตรวจล็อต,check_status,text,,คำนวณ,
+ม้วนผลิต,roll,Transaction,A,เลขที่ม้วน,roll_no,text,PK,กรอก,"BK/PF/CL-YYMMDD-NN, FR-YYMMDD-NNN"
+ม้วนผลิต,roll,Transaction,B,ชนิด,roll_type,enum,,กรอก,"BK, PF, CL, FG"
+ม้วนผลิต,roll,Transaction,C,เลขที่ WO,wo_no,text,FK → wo_header,กรอก,
+ม้วนผลิต,roll,Transaction,D,วันที่ผลิต,prod_date,date,,กรอก,
+ม้วนผลิต,roll,Transaction,E,ยาว (ม.),length_m,number,,กรอก,
+ม้วนผลิต,roll,Transaction,F,น้ำหนัก (กก.),weight_kg,number,,กรอก,
+ม้วนผลิต,roll,Transaction,G,ผล QC,qc_result,text,,กรอก,
+ม้วนผลิต,roll,Transaction,H,หมายเหตุ,note,text,,กรอก,
+ม้วนผลิต,roll,Transaction,I,ลำดับรายการใน WO,line_no,number,FK → wo_line (กับ wo_no),กรอก,จำเป็นสำหรับม้วน FG
+ม้วน_ต้นทาง,roll_source,Link (ม้วน : ต้นทาง),A,เลขที่ม้วน,roll_no,text,"PK1, FK → roll",กรอก,
+ม้วน_ต้นทาง,roll_source,Link (ม้วน : ต้นทาง),B,ต้นทาง,source_no,text,"PK2, FK → batch หรือ roll",กรอก,
+ม้วน_ต้นทาง,roll_source,Link (ม้วน : ต้นทาง),C,ประเภทต้นทาง,source_type,text,,คำนวณ,Batch / ม้วน BK/PF/CL
+ม้วน_ต้นทาง,roll_source,Link (ม้วน : ต้นทาง),D,ใช้ (กก.),used_kg,number,,กรอก,
+ม้วน_ต้นทาง,roll_source,Link (ม้วน : ต้นทาง),E,หมายเหตุ,note,text,,กรอก,
+สรุปตาม_PI,view_pi_summary,View (รายงาน ไม่ใช่ข้อมูล),,,,,,,หน้าสรุปตาม PI. App ไม่ควรเขียนข้อมูลลงชีตนี้
+BOM_ตามWO,view_wo_bom,View (รายงาน ไม่ใช่ข้อมูล),,,,,,,BOM และใบเบิกตาม WO. App ไม่ควรเขียนข้อมูลลงชีตนี้
+ตรวจย้อนกลับ,view_traceability,View (รายงาน ไม่ใช่ข้อมูล),,,,,,,ตรวจย้อนกลับจากม้วนสำเร็จรูป. App ไม่ควรเขียนข้อมูลลงชีตนี้
+วิธีใช้,view_readme,View (รายงาน ไม่ใช่ข้อมูล),,,,,,,คู่มือ. App ไม่ควรเขียนข้อมูลลงชีตนี้
+SF_Master,sf_master,Master,A,รหัส SF,sf_code,text,PK,กรอก,"SB-xxx พื้นหลัง, SP-xxx พื้นพิมพ์"
+SF_Master,sf_master,Master,B,ชนิด,sf_type,enum,,กรอก,"BK, PF, CL"
+SF_Master,sf_master,Master,C,ชื่อ (Part Name),part_name,text,,กรอก,
+SF_Master,sf_master,Master,D,EMBOSS,emboss,text,,กรอก,EM007 / EM008 / EM009 / EM001
+SF_Master,sf_master,Master,E,กว้าง (นิ้ว),width_in,number,,กรอก,
+SF_Master,sf_master,Master,F,หนา (มม.),thickness_mm,number,,กรอก,
+SF_Master,sf_master,Master,G,ยาว/ม้วน (หลา),roll_length_yd,number,,กรอก,
+SF_Master,sf_master,Master,H,ยาวอื่น (หลา),other_length_yd,number,,กรอก,
+SF_Master,sf_master,Master,I,สกรีนหลัง,back_print,text,ตรงกับ fg_master.back_logo,กรอก,ว่าง = ไม่มีโลโก้
+SF_Master,sf_master,Master,J,แกน,core_type,text,,กรอก,
+SF_Master,sf_master,Master,K,นน. MIN (กก.),weight_min,number,,กรอก,
+SF_Master,sf_master,Master,L,นน. STD (กก.),weight_std,number,,กรอก,ใช้คำนวณ กก./ตร.ม.
+SF_Master,sf_master,Master,M,นน. MAX (กก.),weight_max,number,,กรอก,
+SF_Master,sf_master,Master,N,Speed (ม./นาที),speed_plan,number,,กรอก,
+SF_Master,sf_master,Master,O,กก./ตร.ม.,kg_per_m2,number,,คำนวณ,
+SF_Master,sf_master,Master,P,ความหนาแน่นที่ได้,density_calc,number,,คำนวณ,
+SF_Master,sf_master,Master,Q,หมายเหตุ,note,text,,กรอก,
+FG_Master,fg_master,Master,AM,รหัสพื้นหลัง (SF),backing_sf_code,text,FK → sf_master,กรอก,ถ้ามี ใช้น้ำหนัก STD จาก SF_Master แทน ART
+FG_Master,fg_master,Master,AN,พื้นหลังที่ตรงสเปค (แนะนำ),backing_sf_suggest,text,,คำนวณ,จับคู่ EMBOSS + กว้าง + หนา + ยาว + โลโก้
+WO_สูตรBK,wo_line_bk_formula,Link (รายการ WO : สูตร BK),A-B,เลขที่ WO / ลำดับรายการ,wo_no / line_no,text / number,"PK1-2, FK → wo_line",กรอก,ถ้ามีแถว จะใช้แทนสูตร BK ใน FG_Master
+WO_สูตรBK,wo_line_bk_formula,Link (รายการ WO : สูตร BK),C,สูตร BK,formula_code,text,"PK3, FK → formula_header",กรอก,
+WO_สูตรBK,wo_line_bk_formula,Link (รายการ WO : สูตร BK),D,สัดส่วน,share,number (0-1),,กรอก,รวมต่อรายการต้องเท่ากับ 100%
+WO_สูตรBK,wo_line_bk_formula,Link (รายการ WO : สูตร BK),E-H,ชื่อสูตร / SF-BK กก. / ตรวจสอบ / คีย์,formula_name / bk_kg / check_status / link_key,,,คำนวณ,
+WO_รายการ,wo_line,Transaction (รายการ),V,รหัสพื้นหลัง (SF),backing_sf_code,text,FK → sf_master,คำนวณ,จาก fg_master

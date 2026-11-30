@@ -45,3 +45,6 @@ next-env.d.ts
 supabase/seed/*.sql
 .open-next/
 .wrangler/
+
+# raw spreadsheet exports
+data/import/raw/
