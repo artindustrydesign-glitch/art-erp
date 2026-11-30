@@ -101,6 +101,17 @@ describe('customers and designs (plan 2)', () => {
     expect(none.issues.some(i => i.sheet === 'Design_รูป')).toBe(false);
     s['Design_รูป'] = [hdr('Design_รูป'), ['A001-1', 'abc123XYZ_-'], ['A002-1', '']];
     expect(buildMasterData(s).data.designs.map(d => d.imageFileId)).toEqual(['abc123XYZ_-', null]);
+    s['Design_รูป'] = [];
+    expect(buildMasterData(s).issues.some(i => i.sheet === 'Design_รูป')).toBe(false);
+  });
+
+  it('duplicate or unknown design image ids are warnings, first kept', () => {
+    const s = minimalSheets([]);
+    s['Design_ลิงก์'] = [hdr('Design_ลิงก์'), ['A001-1', 'A001', '1', 'พร้อมใช้งาน', 'ขาว']];
+    s['Design_รูป'] = [hdr('Design_รูป'), ['A001-1', 'first'], ['A001-1', 'second'], ['Z999-1', 'x']];
+    const { data, issues } = buildMasterData(s);
+    expect(data.designs[0].imageFileId).toBe('first');
+    expect(issues.filter(i => i.sheet === 'Design_รูป' && i.severity === 'warn').map(i => i.key)).toEqual(['A001-1', 'Z999-1']);
   });
 
   it('design header drift is error', () => {

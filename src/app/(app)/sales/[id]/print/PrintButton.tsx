@@ -11,6 +11,8 @@ export default function PrintButton() {
       Promise.all(pending.map(i => new Promise(r => { i.addEventListener('load', r, { once: true }); i.addEventListener('error', r, { once: true }); }))),
       new Promise(r => setTimeout(r, 5000)),
     ]);
+    // let "ไม่มีรูป" boxes for failed pictures render before the print snapshot
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
     setWaiting(false);
     window.print();
   };

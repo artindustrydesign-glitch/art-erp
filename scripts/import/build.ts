@@ -223,7 +223,11 @@ export function buildMasterData(raw: RawSheets): { data: MasterData; issues: Imp
 
   // Designs (Design Master snapshot). Image file ids come from Design Master columns ID + File_ID (optional sheet).
   const imageIds = new Map<string, string>();
-  for (const r of raw['Design_รูป'] ? rows('Design_รูป') : []) if (r[0] && r[1]) imageIds.set(r[0], r[1]);
+  for (const r of raw['Design_รูป']?.length ? rows('Design_รูป') : []) {
+    if (!r[0] || !r[1]) continue;
+    if (imageIds.has(r[0])) { issue('warn', 'Design_รูป', r[0], 'รหัสลายซ้ำในไฟล์รูป ใช้แถวแรก'); continue; }
+    imageIds.set(r[0], r[1]);
+  }
   const designs: DesignRow[] = [];
   const seenDesign = new Set<string>();
   for (const r of raw['Design_ลิงก์'] ? rows('Design_ลิงก์') : []) {
@@ -232,6 +236,7 @@ export function buildMasterData(raw: RawSheets): { data: MasterData; issues: Imp
     seenDesign.add(r[0]);
     designs.push({ designId: r[0], patternCode: txt(r[1]), colorNo: txt(r[2]), designStatus: txt(r[3]), printColorRaw: txt(r[4]), imageFileId: imageIds.get(r[0]) ?? null });
   }
+  for (const id of imageIds.keys()) if (!seenDesign.has(id)) issue('warn', 'Design_รูป', id, 'มีรูปแต่ไม่พบรหัสลายนี้ใน Design_ลิงก์');
 
   return {
     data: { settings, settingRows, rm, formulaRows, formulas, printColors, colorAlias, sf, sfRows, fg, machines, customers, designs },

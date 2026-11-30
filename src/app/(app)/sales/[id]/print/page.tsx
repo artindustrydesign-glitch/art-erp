@@ -27,7 +27,7 @@ export default async function PrintOrder({ params }: { params: Promise<{ id: str
 
   return (
     <main className="mx-auto max-w-[210mm] bg-white p-[12mm] text-[12px] leading-snug text-black print:p-0">
-      <style>{'@page { size: A4; margin: 10mm } @media print { body { background: white } .no-print { display: none } } .print-lines tr { break-inside: avoid }'}</style>
+      <style>{'@page { size: A4; margin: 10mm } @media print { body { background: white } .no-print { display: none } } .print-lines tr { break-inside: avoid } .print-lines tfoot { display: table-row-group }'}</style>
       <div className="no-print mb-4 flex justify-end"><PrintButton /></div>
 
       <header className="flex items-start justify-between border-b-2 border-black pb-2">
@@ -69,7 +69,7 @@ export default async function PrintOrder({ params }: { params: Promise<{ id: str
               {ls.map(l => (
                 <tr key={l.lineNo}>
                   <td className="border border-black px-1 text-center">{l.lineNo}</td>
-                  <td className="w-[31mm] border border-black p-0.5"><DesignThumb fileId={l.imageFileId} designId={l.designId} className="h-[20mm] w-[30mm] rounded-none border-0" eager /></td>
+                  <td className="w-[31mm] border border-black p-0.5"><DesignThumb fileId={l.imageFileId} designId={l.designId} className="h-[20mm] w-[30mm]" eager bare /></td>
                   <td className="border border-black px-1">{l.customerCode}</td>
                   <td className="border border-black px-1 font-medium">{l.designId}</td>
                   <td className="border border-black px-1 text-right">{l.rollsOrdered.toLocaleString('th-TH')}</td>

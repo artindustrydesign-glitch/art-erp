@@ -223,8 +223,8 @@ export default function OrderForm({ orderId, customers: initialCustomers, catalo
                 <div key={l.key} className="grid grid-cols-[28px_1fr_32px] items-start gap-2 rounded-xl border border-slate-200 p-2 sm:grid-cols-[28px_1fr_1.3fr_110px_1fr_32px] sm:border-0 sm:p-0">
                   <span className="pt-2.5 text-center text-sm font-medium text-slate-400">{n || '·'}</span>
                   <div className="col-span-1 grid grid-cols-2 gap-2 sm:contents">
-                    <input className={input} placeholder="รหัสลูกค้า" value={l.customerCode} onChange={e => updateLine(l.key, { customerCode: e.target.value })} />
-                    <div className="flex items-start gap-2">
+                    <input className={`${input} col-span-2 sm:col-span-1`} placeholder="รหัสลูกค้า" value={l.customerCode} onChange={e => updateLine(l.key, { customerCode: e.target.value })} />
+                    <div className="col-span-2 flex items-start gap-2 sm:col-span-1">
                       {d ? <DesignThumb fileId={d.imageFileId} designId={d.id} className="h-10 w-10" link />
                         : <span className="h-10 w-10 shrink-0 rounded-md bg-slate-50" aria-hidden />}
                       <input className={`${input} font-medium`} list="designs" placeholder="เช่น A020-5" value={l.designId}
