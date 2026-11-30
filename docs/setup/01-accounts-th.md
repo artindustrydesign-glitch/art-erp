@@ -35,11 +35,7 @@
    - Database Password: กด **Generate a password** → **คัดลอกไปเก็บในโปรแกรมจัดการรหัสผ่าน** (ใช้ในขั้นที่ 3)
    - Region: **Southeast Asia (Singapore)**
    - กด **Create new project** รอประมาณ 2 นาที
-4. เปิดการเข้าถึงตารางของระบบ:
-   - เมนูซ้าย **Project Settings** → **Data API**
-   - ช่อง **Exposed schemas** เพิ่ม `core`, `sales`, `planning` (ของเดิม `public` ให้คงไว้)
-   - กด **Save**
-5. ปิดการสมัครสมาชิกเอง (ให้แอดมินเป็นคนสร้างบัญชีให้พนักงานเท่านั้น):
+4. ปิดการสมัครสมาชิกเอง (ให้แอดมินเป็นคนสร้างบัญชีให้พนักงานเท่านั้น):
    - เมนูซ้าย **Authentication** → **Sign In / Providers**
    - ปิด **Allow new users to sign up**
    - กด **Save**
@@ -71,6 +67,12 @@
 2. เลือก **Deploy database** ทางซ้าย
 3. กด **Run workflow** → ติ๊ก **Load BOM master data (seed)** → กด **Run workflow** สีเขียว
 4. รอจนขึ้นเครื่องหมาย ✅ สีเขียว ถ้าขึ้น ❌ ให้บอก Claude
+5. เปิดการเข้าถึงตารางของระบบ (ทำหลังข้อ 4 เพราะตารางต้องถูกสร้างก่อน):
+   - Supabase → เมนูซ้าย **Project Settings** → **Data API**
+   - ช่อง **Exposed schemas** เพิ่ม `core`, `sales`, `planning` (ของเดิม `public` ให้คงไว้)
+   - กด **Save**
+
+> การโหลดข้อมูล BOM (seed) จะเพิ่มเฉพาะรายการที่ยังไม่มีในระบบ ข้อมูลที่แก้ในแอปแล้วจะไม่ถูกเขียนทับ ถ้าการนำเข้าเจอข้อผิดพลาดในไฟล์ ระบบจะหยุดทั้งหมดและไม่โหลดอะไรเลย (ดูรายละเอียดใน `docs/import-report-th.md`)
 
 ## ขั้นที่ 5: Cloudflare (ตัวเว็บ)
 

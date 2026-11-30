@@ -1,6 +1,7 @@
 name: Deploy database
 # Applies supabase/migrations to the linked Supabase project.
-# Run manually with "seed" = true to (re)load BOM master data from data/import (idempotent upserts).
+# Run manually with "seed" = true to load BOM master data from data/import.
+# The seed is insert-only: rows that already exist (and edits made in the app) are never overwritten.
 on:
   workflow_dispatch:
     inputs:

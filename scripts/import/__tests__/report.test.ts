@@ -30,6 +30,7 @@ describe('toSeedSql', () => {
     expect(sql.indexOf('insert into core.rm_master')).toBeLessThan(sql.indexOf('insert into core.formula_line'));
     expect(sql.indexOf('insert into core.sf_master')).toBeLessThan(sql.indexOf('insert into core.fg_master'));
     expect(sql).toContain('on conflict');
+    expect(sql).not.toContain('do update');
   });
 
   it('writes null for missing numbers and arrays for customers', () => {

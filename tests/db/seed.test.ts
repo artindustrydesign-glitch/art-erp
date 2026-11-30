@@ -24,3 +24,10 @@ it('seed is idempotent', async () => {
   const n = await asService(db, c => c.query('select count(*)::int n from core.formula_line').then(r => r.rows[0].n));
   expect(n).toBe([...data.formulas.values()].reduce((a, f) => a + f.lines.length, 0));
 });
+
+it('re-running seed keeps edits made in the app (final review fix)', async () => {
+  await asService(db, c => c.query(`update core.fg_master set pf_thickness_mm=0.06 where fg_code='FG-0050'`));
+  await asService(db, c => c.query(toSeedSql(data)));
+  const v = await asService(db, c => c.query(`select pf_thickness_mm from core.fg_master where fg_code='FG-0050'`).then(r => r.rows[0].pf_thickness_mm));
+  expect(Number(v)).toBe(0.06);
+});
