@@ -27,7 +27,7 @@ jobs:
           cache: npm
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 2.122.1
       - run: npm ci
       - name: Build seed from workbook CSVs
         if: ${{ inputs.seed }}
@@ -35,7 +35,7 @@ jobs:
       - run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
       - name: Push migrations
         if: ${{ !inputs.seed }}
-        run: supabase db push
+        run: supabase db push --linked
       - name: Push migrations and seed
         if: ${{ inputs.seed }}
-        run: supabase db push --include-seed
+        run: supabase db push --linked --include-seed
