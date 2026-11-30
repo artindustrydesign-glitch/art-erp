@@ -4,6 +4,7 @@ import { loadFgCatalog, loadOrder } from '@/lib/sales/loaders';
 import { STATUS_LABEL } from '@/lib/sales/status';
 import { toThaiDate, toThaiDateTime } from '@/lib/thaiDate';
 import PrintButton from './PrintButton';
+import DesignThumb from '@/components/DesignThumb';
 
 /** A4 print view mirroring FM-SA-04 ใบสั่งผลิตสินค้า. Signatures are replaced by recorded names and times. */
 export default async function PrintOrder({ params }: { params: Promise<{ id: string }> }) {
@@ -26,7 +27,7 @@ export default async function PrintOrder({ params }: { params: Promise<{ id: str
 
   return (
     <main className="mx-auto max-w-[210mm] bg-white p-[12mm] text-[12px] leading-snug text-black print:p-0">
-      <style>{'@page { size: A4; margin: 10mm } @media print { body { background: white } .no-print { display: none } }'}</style>
+      <style>{'@page { size: A4; margin: 10mm } @media print { body { background: white } .no-print { display: none } } .print-lines tr { break-inside: avoid }'}</style>
       <div className="no-print mb-4 flex justify-end"><PrintButton /></div>
 
       <header className="flex items-start justify-between border-b-2 border-black pb-2">
@@ -62,12 +63,13 @@ export default async function PrintOrder({ params }: { params: Promise<{ id: str
 
       <section className="grid grid-cols-2 gap-3 py-2">
         {cols.map((ls, ci) => (
-          <table key={ci} className="w-full border-collapse text-[11px]">
-            <thead><tr className="border border-black">{['ที่', 'รหัสลูกค้า', 'Pic Name', 'สั่งผลิต', 'ผลิตได้'].map(t => <th key={t} className="border border-black px-1 py-0.5">{t}</th>)}</tr></thead>
+          <table key={ci} className="print-lines w-full border-collapse text-[11px]">
+            <thead><tr className="border border-black">{['ที่', 'รูปลาย', 'รหัสลูกค้า', 'Pic Name', 'สั่งผลิต', 'ผลิตได้'].map(t => <th key={t} className="border border-black px-1 py-0.5">{t}</th>)}</tr></thead>
             <tbody>
               {ls.map(l => (
                 <tr key={l.lineNo}>
                   <td className="border border-black px-1 text-center">{l.lineNo}</td>
+                  <td className="w-[31mm] border border-black p-0.5"><DesignThumb fileId={l.imageFileId} designId={l.designId} className="h-[20mm] w-[30mm] rounded-none border-0" eager /></td>
                   <td className="border border-black px-1">{l.customerCode}</td>
                   <td className="border border-black px-1 font-medium">{l.designId}</td>
                   <td className="border border-black px-1 text-right">{l.rollsOrdered.toLocaleString('th-TH')}</td>
@@ -76,7 +78,7 @@ export default async function PrintOrder({ params }: { params: Promise<{ id: str
               ))}
             </tbody>
             <tfoot><tr className="font-bold">
-              <td colSpan={3} className="border border-black px-1 text-right">รวม</td>
+              <td colSpan={4} className="border border-black px-1 text-right">รวม</td>
               <td className="border border-black px-1 text-right">{sum(ls, 'rollsOrdered').toLocaleString('th-TH')}</td>
               <td className="border border-black px-1 text-right">{sum(ls, 'rollsProduced') || ''}</td>
             </tr></tfoot>

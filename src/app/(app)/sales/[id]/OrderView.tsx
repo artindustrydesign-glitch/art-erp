@@ -3,6 +3,7 @@ import type { FgCatalogItem } from '@/lib/bom/matchFg';
 import { fgWeightsText } from '@/lib/bom/matchFg';
 import { toThaiDate } from '@/lib/thaiDate';
 import { Card, Note, Pill } from '@/components/ui';
+import DesignThumb from '@/components/DesignThumb';
 
 /** Read-only order. No kg of formulas anywhere: sales roles see this too. */
 export default function OrderView({ order, fg, designStatus }: { order: OrderRow; fg?: FgCatalogItem; designStatus: Map<string, string> }) {
@@ -38,13 +39,14 @@ export default function OrderView({ order, fg, designStatus }: { order: OrderRow
       <Card title="ลายและจำนวน" actions={<span className="text-sm text-slate-500">รวม <b className="font-display text-lg text-ink">{total.toLocaleString('th-TH')}</b> ม้วน{produced ? ` · ผลิตได้ ${produced.toLocaleString('th-TH')}` : ''}</span>}>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="text-left text-xs font-medium text-slate-500"><tr><th className="p-2">ที่</th><th className="p-2">รหัสลูกค้า</th><th className="p-2">ลาย</th><th className="p-2 text-right">สั่งผลิต</th><th className="p-2 text-right">ผลิตได้</th><th className="p-2">สถานะลาย</th></tr></thead>
+            <thead className="text-left text-xs font-medium text-slate-500"><tr><th className="p-2">ที่</th><th className="p-2">รูปลาย</th><th className="p-2">รหัสลูกค้า</th><th className="p-2">ลาย</th><th className="p-2 text-right">สั่งผลิต</th><th className="p-2 text-right">ผลิตได้</th><th className="p-2">สถานะลาย</th></tr></thead>
             <tbody className="divide-y divide-slate-100">
               {order.lines.map(l => {
                 const st = designStatus.get(l.designId) ?? '';
                 return (
                   <tr key={l.lineNo}>
-                    <td className="p-2 text-slate-400">{l.lineNo}</td><td className="p-2">{l.customerCode || '–'}</td><td className="p-2 font-medium">{l.designId}</td>
+                    <td className="p-2 text-slate-400">{l.lineNo}</td>
+                    <td className="p-2"><DesignThumb fileId={l.imageFileId} designId={l.designId} className="h-16 w-16" link /></td><td className="p-2">{l.customerCode || '–'}</td><td className="p-2 font-medium">{l.designId}</td>
                     <td className="p-2 text-right tabular-nums">{l.rollsOrdered.toLocaleString('th-TH')}</td>
                     <td className="p-2 text-right tabular-nums text-slate-500">{l.rollsProduced ? l.rollsProduced.toLocaleString('th-TH') : '–'}</td>
                     <td className="p-2">{st && st !== 'พร้อมใช้งาน' ? <Pill tone={st === 'ยกเลิก' ? 'bad' : 'warn'}>{st}</Pill> : <Pill tone="ok" dot>พร้อมใช้งาน</Pill>}</td>

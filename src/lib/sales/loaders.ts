@@ -60,7 +60,7 @@ export async function loadFgCatalog(db: SupabaseClient): Promise<FgCatalogItem[]
 export interface OrderRow {
   orderId: string; team: 'export' | 'domestic'; customerId: string; customerName: string; fgCode: string; status: OrderStatus;
   header: OrderHeader; prelimDueDate: string | null; woNo: string | null; approvedAt: string | null; approvedBy: string | null;
-  returnedReason: string | null; cancelledReason: string | null; createdAt: string; createdBy: string; fgSpec: { specText: string } | null; lines: (OrderLineInput & { rollsProduced: number })[];
+  returnedReason: string | null; cancelledReason: string | null; createdAt: string; createdBy: string; fgSpec: { specText: string } | null; lines: (OrderLineInput & { rollsProduced: number; imageFileId: string | null })[];
 }
 
 export async function loadOrder(db: SupabaseClient, orderId: string): Promise<OrderRow | null> {
@@ -70,6 +70,7 @@ export async function loadOrder(db: SupabaseClient, orderId: string): Promise<Or
     sales(db).from('production_order_lines').select('*').eq('order_id', orderId).order('line_no'),
     core(db).from('customers').select('name').eq('customer_id', o.customer_id).maybeSingle(),
   ]);
+  const images = await loadDesignImages(db, (lines ?? []).map(l => l.design_id as string));
   return {
     orderId: o.order_id, team: o.team, customerId: o.customer_id, customerName: cust?.name ?? '', fgCode: o.fg_code, status: o.status,
     header: {
@@ -78,8 +79,17 @@ export async function loadOrder(db: SupabaseClient, orderId: string): Promise<Or
     },
     prelimDueDate: o.prelim_due_date, woNo: o.wo_no, approvedAt: o.approved_at, approvedBy: o.approved_by,
     returnedReason: o.returned_reason, cancelledReason: o.cancelled_reason, createdAt: o.created_at, createdBy: o.created_by, fgSpec: o.fg_spec,
-    lines: (lines ?? []).map(l => ({ lineNo: l.line_no, customerCode: l.customer_code ?? '', designId: l.design_id, rollsOrdered: l.rolls_ordered, rollsProduced: l.rolls_produced })),
+    lines: (lines ?? []).map(l => ({ lineNo: l.line_no, customerCode: l.customer_code ?? '', designId: l.design_id, rollsOrdered: l.rolls_ordered, rollsProduced: l.rolls_produced,
+      imageFileId: images.get(l.design_id) ?? null })),
   };
+}
+
+/** Drive file id of each design's picture (null when Design Master has none). */
+export async function loadDesignImages(db: SupabaseClient, designIds: string[]): Promise<Map<string, string | null>> {
+  const ids = [...new Set(designIds)];
+  if (ids.length === 0) return new Map();
+  const { data } = await core(db).from('designs').select('design_id, image_file_id').in('design_id', ids);
+  return new Map(((data ?? []) as { design_id: string; image_file_id: string | null }[]).map(d => [d.design_id, d.image_file_id]));
 }
 
 export async function loadCustomers(db: SupabaseClient): Promise<{ customerId: string; name: string }[]> {
@@ -87,7 +97,8 @@ export async function loadCustomers(db: SupabaseClient): Promise<{ customerId: s
   return rows.map(r => ({ customerId: r.customer_id, name: r.name }));
 }
 
-export async function loadDesignList(db: SupabaseClient): Promise<{ id: string; status: string }[]> {
-  const rows = await fetchAll<{ design_id: string; design_status: string | null }>((a, b) => core(db).from('designs').select('design_id, design_status').order('design_id').range(a, b));
-  return rows.map(r => ({ id: r.design_id, status: r.design_status ?? '' }));
+export async function loadDesignList(db: SupabaseClient): Promise<{ id: string; status: string; imageFileId: string | null }[]> {
+  const rows = await fetchAll<{ design_id: string; design_status: string | null; image_file_id: string | null }>((a, b) =>
+    core(db).from('designs').select('design_id, design_status, image_file_id').order('design_id').range(a, b));
+  return rows.map(r => ({ id: r.design_id, status: r.design_status ?? '', imageFileId: r.image_file_id }));
 }
