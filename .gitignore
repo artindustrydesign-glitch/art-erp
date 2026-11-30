@@ -39,3 +39,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# app
+.env.local
+supabase/seed/*.sql
+.open-next/
+.wrangler/
