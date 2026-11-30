@@ -5,3 +5,5 @@ export * from './fg';
 export * from './woLine';
 export * from './explode';
 export * from './settings';
+export * from './loadContext';
+export * from './specText';
