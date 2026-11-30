@@ -152,3 +152,26 @@ where email = 'อีเมลที่ใช้ล็อกอิน';
 ## หลังตั้งค่าเสร็จ: เปิดการยืนยันตัวตน 2 ชั้น (2FA)
 
 เปิดให้ครบทั้ง GitHub, Supabase (ล็อกอินผ่าน GitHub) และ Cloudflare (Profile → Authentication) ใช้แอป Google Authenticator หรือ Microsoft Authenticator และเก็บ Recovery codes ไว้ในที่ปลอดภัย
+
+## เพิ่มพนักงานและกำหนดบทบาท
+
+1. Supabase → **Authentication → Users → Add user → Create new user** (ใส่อีเมล + รหัสผ่าน, ติ๊ก Auto Confirm) แล้วคัดลอก **User UID**
+2. Supabase → **SQL Editor** วางคำสั่งนี้ แก้ 3 จุด แล้วกด Run:
+
+```sql
+insert into core.profiles (id, display_name, roles)
+values ('UID ของพนักงาน', 'ชื่อที่จะแสดง', '{sales_export}');
+```
+
+ตัวอย่างบทบาท (ใส่ได้หลายบทบาท เช่น `'{planner,production}'`):
+
+| ตำแหน่ง | ใส่ใน roles |
+|---|---|
+| พนักงานขาย ทีมส่งออก | `'{sales_export}'` |
+| พนักงานขาย ทีมในประเทศ | `'{sales_domestic}'` |
+| ผู้จัดการฝ่ายขาย (อนุมัติใบสั่งผลิต) | `'{sales_manager}'` |
+| ฝ่ายวางแผน | `'{planner}'` |
+| ผู้ดูแลข้อมูล BOM | `'{bom_admin}'` |
+
+เปลี่ยนบทบาทภายหลัง: `update core.profiles set roles = '{planner}' where id = 'UID';`
+ปิดการใช้งานพนักงานที่ลาออก: `update core.profiles set active = false where id = 'UID';` (เข้าระบบได้แต่ไม่เห็นข้อมูลใด ๆ)
