@@ -8,6 +8,8 @@ import { btn, Page } from '@/components/ui';
 import OrderForm from '../OrderForm';
 import OrderView from './OrderView';
 import CancelButton from './CancelButton';
+import ManagerPanel from './ManagerPanel';
+import { toThaiDate } from '@/lib/thaiDate';
 
 export default async function OrderPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -30,12 +32,24 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   }
 
   const ownerCanCancel = order.status === 'awaiting_due' && me?.team === order.team;
+  let managerChecks: { label: string; ok: boolean; detail?: string }[] | null = null;
+  if (order.status === 'awaiting_approval' && me?.roles.has('sales_manager')) {
+    const [ctx, fg] = await Promise.all([loadBomAndColorContext(db), loadFgRow(db, order.fgCode)]);
+    const check = validateOrder(fg, order.lines, ctx);
+    const badLines = check.lines.filter(l => l.errors.length).map(l => `รายการที่ ${l.lineNo}: ${l.errors[0]}`);
+    managerChecks = [
+      { label: 'FG คำนวณ BOM ได้', ok: check.orderErrors.length === 0, detail: check.orderErrors[0] },
+      { label: 'ลายทุกรายการถูกต้อง', ok: badLines.length === 0, detail: badLines[0] },
+      { label: 'วางแผนยืนยันวันนัดเบื้องต้น', ok: !!order.prelimDueDate, detail: order.prelimDueDate ? toThaiDate(order.prelimDueDate) : undefined },
+    ];
+  }
   return (
     <Page title={order.woNo ? `ใบสั่งผลิต ${order.woNo}` : 'ใบสั่งผลิต'} back={back}
       actions={<div className="flex gap-2">
         <Link href={`/sales/${id}/print`} className={btn.plain}>พิมพ์</Link>
         {ownerCanCancel && <CancelButton orderId={id} />}
       </div>}>
+      {managerChecks && <ManagerPanel orderId={id} checks={managerChecks} />}
       <OrderView order={order} fg={catalog.find(c => c.code === order.fgCode)} designStatus={new Map(designs.map(d => [d.id, d.status]))} />
     </Page>
   );

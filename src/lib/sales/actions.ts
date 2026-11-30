@@ -6,7 +6,7 @@ import type { SpecCriteria } from '../bom/matchFg';
 import { loadBomAndColorContext, loadFgRow, loadOrder } from './loaders';
 import type { OrderCheck, OrderHeader, OrderLineInput } from './types';
 import { validateOrder } from './validate';
-import { submitOrderWith, toRpcError, type ActionResult, type WorkflowDeps } from './workflow';
+import { approveOrderWith, submitOrderWith, toRpcError, type ActionResult, type WorkflowDeps } from './workflow';
 
 async function deps(): Promise<WorkflowDeps & { db: Awaited<ReturnType<typeof createServerSupabase>> }> {
   const db = await createServerSupabase();
@@ -113,4 +113,27 @@ export async function requestNewFg(spec: Required<SpecCriteria> & { customerId: 
     length_uom: spec.lengthUom, emboss_front: spec.embossFront, emboss_back: spec.embossBack, core_spec: spec.coreSpec, note: clean(spec.note),
   });
   return error ? { ok: false, error: toRpcError(error) } : { ok: true };
+}
+
+export async function confirmDue(orderId: string, dueIso: string): Promise<ActionResult> {
+  const { rpc } = await deps();
+  const { error } = await rpc('confirm_due', { p_order: orderId, p_due: dueIso });
+  revalidatePath('/planning/inbox');
+  return error ? { ok: false, error: toRpcError(error) } : { ok: true, id: orderId };
+}
+
+export async function returnToDraft(orderId: string, reason: string): Promise<ActionResult> {
+  const { rpc } = await deps();
+  const { error } = await rpc('return_to_draft', { p_order: orderId, p_reason: reason });
+  revalidatePath('/planning/inbox');
+  revalidatePath(`/sales/${orderId}`);
+  return error ? { ok: false, error: toRpcError(error) } : { ok: true, id: orderId };
+}
+
+export async function approveOrder(orderId: string): Promise<ActionResult<{ woNo?: string }>> {
+  const r = await approveOrderWith(await deps(), orderId);
+  revalidatePath(`/sales/${orderId}`);
+  revalidatePath('/sales');
+  revalidatePath('/planning/inbox');
+  return r;
 }

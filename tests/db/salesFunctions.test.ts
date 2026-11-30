@@ -118,3 +118,11 @@ describe('status flow', () => {
     expect((await orderRow(b)).status).toBe('cancelled');
   });
 });
+
+describe('display names', () => {
+  it('active users can read display names only', async () => {
+    const rows = await asUser(db, U.exp, c => c.query('select * from core.display_names($1::uuid[])', [[U.mgr, U.plan]]).then(r => r.rows));
+    expect(rows.map(r => r.display_name).sort()).toEqual(['Mgr', 'Plan']);
+    expect(Object.keys(rows[0]).sort()).toEqual(['display_name', 'id']);
+  });
+});
