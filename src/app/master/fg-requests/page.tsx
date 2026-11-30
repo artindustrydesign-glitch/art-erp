@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { loadCustomers } from '@/lib/sales/loaders';
 import { getMe } from '@/lib/me';
-import { toThaiDate } from '@/lib/thaiDate';
+import { toThaiDateTime } from '@/lib/thaiDate';
 import { Card, Page, Pill } from '@/components/ui';
 import RejectButton from './RejectButton';
 
@@ -24,7 +24,7 @@ export default async function FgRequests() {
             <div>
               <Pill tone={tone[r.status as keyof typeof tone]}>{label[r.status as keyof typeof label]}</Pill>{' '}
               <span className="font-medium">{r.width_input}x{Number(r.thickness_mm).toFixed(2)}x{Number(r.length)}{r.length_uom} | {r.emboss_front}/{r.emboss_back} | {r.core_spec}</span>
-              <span className="block text-slate-500">{name.get(r.customer_id) ?? '–'} · {toThaiDate(r.created_at.slice(0, 10))}{r.note ? ` · ${r.note}` : ''}{r.fg_code ? ` · ${r.fg_code}` : ''}</span>
+              <span className="block text-slate-500">{name.get(r.customer_id) ?? '–'} · {toThaiDateTime(r.created_at, { dateOnly: true })}{r.note ? ` · ${r.note}` : ''}{r.fg_code ? ` · ${r.fg_code}` : ''}</span>
             </div>
             {isAdmin && r.status === 'open' && (
               <div className="flex gap-2">

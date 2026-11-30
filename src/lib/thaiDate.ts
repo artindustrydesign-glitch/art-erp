@@ -17,3 +17,12 @@ export function toThaiYY(isoDate: string): string {
   const { y } = parseIsoDate(isoDate);
   return String((y + BE_OFFSET) % 100).padStart(2, '0');
 }
+
+/** Timestamp → "dd/mm/BBBB HH:MM" in Asia/Bangkok (or date only). */
+export function toThaiDateTime(ts: string, opts: { dateOnly?: boolean } = {}): string {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Bangkok', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).formatToParts(new Date(ts)).map(p => [p.type, p.value]));
+  const date = `${parts.day}/${parts.month}/${Number(parts.year) + BE_OFFSET}`;
+  return opts.dateOnly ? date : `${date} ${parts.hour}:${parts.minute}`;
+}

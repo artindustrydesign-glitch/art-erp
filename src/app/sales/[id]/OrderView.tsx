@@ -27,7 +27,7 @@ export default function OrderView({ order, fg, designStatus }: { order: OrderRow
           <Item k="วันที่สั่งผลิต" v={d(h.orderDate)} />
           <Item k="ลูกค้าต้องการ" v={d(h.requestedDueDate)} />
           <Item k="วันนัดเสร็จ (วางแผนยืนยัน)" v={d(order.prelimDueDate)} />
-          <Item k="FG" v={fg ? `${fg.code} · ${fg.widthInput}x${fg.thicknessMm.toFixed(2)}x${fg.length}${fg.lengthUom} | ${fg.embossFront}/${fg.embossBack} | แกน ${fg.coreSpec}` : order.fgCode} />
+          <Item k="FG" v={order.fgSpec ? `${order.fgCode} · ${order.fgSpec.specText}` : fg ? `${fg.code} · ${fg.widthInput}x${fg.thicknessMm.toFixed(2)}x${fg.length}${fg.lengthUom} | ${fg.embossFront}/${fg.embossBack} | แกน ${fg.coreSpec}` : order.fgCode} />
           <Item k="Shipping mark" v={h.shippingMark || '–'} />
         </dl>
         {h.notes && <p className="whitespace-pre-wrap rounded-lg bg-slate-50 p-3 text-sm">{h.notes}</p>}

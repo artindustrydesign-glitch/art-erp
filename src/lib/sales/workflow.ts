@@ -1,14 +1,14 @@
 import type { BomContext, FgSpec } from '../bom/types';
 import type { ColorContext } from '../bom/woLine';
 import type { OrderLineInput } from './types';
-import { buildSnapshot } from './snapshot';
+import { buildSnapshot, type FrozenFgSpec } from './snapshot';
 import { validateOrder } from './validate';
 
 export type ActionResult<T = object> = ({ ok: true; id?: string } & T) | { ok: false; error: string };
 
 type RpcResult = { data: unknown; error: { message: string } | null };
 export interface WorkflowDeps {
-  loadOrder(orderId: string): Promise<{ fg: FgSpec; lines: OrderLineInput[] }>;
+  loadOrder(orderId: string): Promise<{ fg: FgSpec; lines: OrderLineInput[]; fgSpec?: FrozenFgSpec }>;
   loadContext(): Promise<BomContext & ColorContext>;
   rpc(fn: string, args: Record<string, unknown>): Promise<RpcResult>;
 }
@@ -45,10 +45,10 @@ export async function submitOrderWith(d: WorkflowDeps, orderId: string): Promise
 /** Builds the frozen BOM on the server and approves: returns the new WO number. */
 export async function approveOrderWith(d: WorkflowDeps, orderId: string): Promise<ActionResult<{ woNo?: string }>> {
   try {
-    const [{ fg, lines }, ctx] = await Promise.all([d.loadOrder(orderId), d.loadContext()]);
+    const [{ fg, lines, fgSpec }, ctx] = await Promise.all([d.loadOrder(orderId), d.loadContext()]);
     const check = validateOrder(fg, lines, ctx);
     if (!check.ok) return { ok: false, error: firstError(check) };
-    const snapshot = buildSnapshot(fg, lines, ctx);
+    const snapshot = buildSnapshot(fg, lines, ctx, fgSpec);
     const { data, error } = await d.rpc('approve_order', { p_order: orderId, p_snapshot: snapshot });
     return error ? { ok: false, error: toRpcError(error) } : { ok: true, id: orderId, woNo: String(data) };
   } catch (e) {

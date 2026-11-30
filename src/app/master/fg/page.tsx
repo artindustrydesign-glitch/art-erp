@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { canSeeBom, getMe } from '@/lib/me';
+import { Page } from '@/components/ui';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { deriveFg, fgSpecFromRow, fgSpecText, loadBomContext, type BomRows, type FgDbRow } from '@/lib/bom';
 import { fetchAll } from '@/lib/supabase/fetchAll';
@@ -15,7 +17,11 @@ const fmt = (n: number | null, digits = 2) => (n === null ? '–' : n.toLocaleSt
 
 export default async function FgMasterPage({ searchParams }: { searchParams: Promise<{ f?: string }> }) {
   const { f = 'all' } = await searchParams;
-  const db = (await createServerSupabase()).schema('core');
+  const supa = await createServerSupabase();
+  const db = supa.schema('core');
+  const me = await getMe(supa);
+  if (!canSeeBom(me)) return <Page title="ข้อมูลสินค้า (FG)" back={{ href: '/', label: 'หน้าหลัก' }}><p>หน้านี้สำหรับฝ่ายวางแผน ฝ่ายผลิต และผู้ดูแล BOM</p></Page>;
+
   let fgRows: FgRow[];
   let ctx;
   try {

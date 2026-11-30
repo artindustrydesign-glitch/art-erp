@@ -40,3 +40,8 @@ describe('parseFgForm', () => {
     expect(r.ok && r.patch.active).toBe(false);
   });
 });
+
+it('emboss and core are required so every FG stays selectable by sales', () => {
+  const r = parseFgForm({ ...base, emboss_front: '', core_spec: ' ' });
+  expect(r).toEqual({ ok: false, errors: { emboss_front: 'ต้องกรอก', core_spec: 'ต้องกรอก' } });
+});

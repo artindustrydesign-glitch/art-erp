@@ -6,7 +6,7 @@ import { getMe, isSales } from '@/lib/me';
 import { STATUS_LABEL } from '@/lib/sales/status';
 import { STATUS_TONE } from '@/lib/sales/statusTone';
 import type { OrderStatus } from '@/lib/sales/types';
-import { toThaiDate } from '@/lib/thaiDate';
+import { toThaiDate, toThaiDateTime } from '@/lib/thaiDate';
 import { btn, Page, Pill } from '@/components/ui';
 
 type Row = { order_id: string; team: string; status: OrderStatus; wo_no: string | null; pi_no: string | null; fg_code: string;
@@ -63,7 +63,7 @@ export default async function SalesList({ searchParams }: { searchParams: Promis
             {shown.map(r => (
               <tr key={r.order_id} className="border-t border-slate-100 hover:bg-slate-50">
                 <td className="px-3 py-2"><Link href={`/sales/${r.order_id}`} className="font-medium text-red-800 underline-offset-2 hover:underline">{r.wo_no ?? 'ยังไม่ออก WO'}</Link>
-                  <span className="block text-xs text-slate-500">{toThaiDate(r.created_at.slice(0, 10))} · {r.team === 'export' ? 'ส่งออก' : 'ในประเทศ'}</span></td>
+                  <span className="block text-xs text-slate-500">{toThaiDateTime(r.created_at, { dateOnly: true })} · {r.team === 'export' ? 'ส่งออก' : 'ในประเทศ'}</span></td>
                 <td className="px-3 py-2">{customerName.get(r.customer_id)}</td>
                 <td className="px-3 py-2">{r.pi_no}</td>
                 <td className="px-3 py-2">{r.fg_code}</td>

@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { createServerSupabase } from '../supabase/server';
 import type { SpecCriteria } from '../bom/matchFg';
+import { fgSpecText } from '../bom/specText';
 import { loadBomAndColorContext, loadFgRow, loadOrder } from './loaders';
 import type { OrderCheck, OrderHeader, OrderLineInput } from './types';
 import { validateOrder } from './validate';
@@ -15,7 +16,10 @@ async function deps(): Promise<WorkflowDeps & { db: Awaited<ReturnType<typeof cr
     async loadOrder(orderId) {
       const o = await loadOrder(db, orderId);
       if (!o) throw new Error('ไม่พบใบสั่งผลิต');
-      return { fg: await loadFgRow(db, o.fgCode), lines: o.lines };
+      const { data: row } = await db.schema('core').from('fg_master').select('*').eq('fg_code', o.fgCode).single();
+      const num = (v: unknown) => (v == null ? null : Number(v));
+      const fgSpec = { specText: fgSpecText(row), weightMin: num(row.weight_min), weightStd: num(row.weight_std), weightMax: num(row.weight_max) };
+      return { fg: await loadFgRow(db, o.fgCode), lines: o.lines, fgSpec };
     },
     loadContext: () => loadBomAndColorContext(db),
     rpc: async (fn, args) => {

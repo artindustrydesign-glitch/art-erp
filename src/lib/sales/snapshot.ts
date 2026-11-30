@@ -5,9 +5,12 @@ import { computeWoLineBom, type ColorContext, type LayerKg, type WoLineBom } fro
 import type { OrderLineInput } from './types';
 import { validateOrder } from './validate';
 
+export interface FrozenFgSpec { specText: string; weightMin: number | null; weightStd: number | null; weightMax: number | null }
+
 export interface WoSnapshot {
   version: 1;
   fgCode: string;
+  fgSpec?: FrozenFgSpec;
   fgStatus: string;
   settings: BomSettings;
   lines: { lineNo: number; designId: string; customerCode: string; rollsOrdered: number; bom: WoLineBom }[];
@@ -17,7 +20,7 @@ export interface WoSnapshot {
 }
 
 /** Frozen BOM of an order at approval time. Throws (Thai message) when the order is not valid. */
-export function buildSnapshot(fg: FgSpec, lines: OrderLineInput[], ctx: BomContext & ColorContext): WoSnapshot {
+export function buildSnapshot(fg: FgSpec, lines: OrderLineInput[], ctx: BomContext & ColorContext, fgSpec?: FrozenFgSpec): WoSnapshot {
   const check = validateOrder(fg, lines, ctx);
   if (!check.ok) {
     const first = check.orderErrors[0] ?? check.lines.find(l => l.errors.length)!.errors[0];
@@ -37,6 +40,7 @@ export function buildSnapshot(fg: FgSpec, lines: OrderLineInput[], ctx: BomConte
   return {
     version: 1,
     fgCode: fg.code,
+    ...(fgSpec ? { fgSpec } : {}),
     fgStatus: deriveFg(fg, ctx).status,
     settings: ctx.settings,
     lines: snapLines,

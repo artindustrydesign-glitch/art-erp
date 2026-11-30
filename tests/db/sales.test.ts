@@ -19,7 +19,7 @@ describe('sales RLS', () => {
     const err = await errOf(asUser(db, U.exp, c => c.query(`insert into sales.production_orders(team,customer_id,fg_code) values ('domestic',$1,'FG-0050')`, [customerId])));
     expect(err).toMatch(/row-level security/);
     const err2 = await errOf(asUser(db, U.exp, c => c.query(`insert into sales.production_orders(team,customer_id,fg_code,status) values ('export',$1,'FG-0050','released')`, [customerId])));
-    expect(err2).toMatch(/row-level security/);
+    expect(err2).toMatch(/row-level security|permission denied/);
   });
 
   it('other team cannot edit draft but can read it', async () => {

@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { loadFgCatalog, loadOrder } from '@/lib/sales/loaders';
 import { STATUS_LABEL } from '@/lib/sales/status';
-import { toThaiDate } from '@/lib/thaiDate';
+import { toThaiDate, toThaiDateTime } from '@/lib/thaiDate';
 import PrintButton from './PrintButton';
 
 /** A4 print view mirroring FM-SA-04 ใบสั่งผลิตสินค้า. Signatures are replaced by recorded names and times. */
@@ -13,7 +13,7 @@ export default async function PrintOrder({ params }: { params: Promise<{ id: str
   if (!order) notFound();
   const [catalog, { data: who }] = await Promise.all([
     loadFgCatalog(db),
-    db.schema('core').rpc('display_names', { p_ids: [order.approvedBy].filter(Boolean) }),
+    db.schema('core').rpc('display_names', { p_ids: [order.approvedBy, order.createdBy].filter(Boolean) }),
   ]);
   const fg = catalog.find(c => c.code === order.fgCode);
   const names = new Map(((who ?? []) as { id: string; display_name: string }[]).map(w => [w.id, w.display_name]));
@@ -22,7 +22,7 @@ export default async function PrintOrder({ params }: { params: Promise<{ id: str
   const cols = [order.lines.slice(0, half), order.lines.slice(half)];
   const sum = (ls: typeof order.lines, k: 'rollsOrdered' | 'rollsProduced') => ls.reduce((a, l) => a + l[k], 0);
   const d = (v: string | null) => (v ? toThaiDate(v) : '–');
-  const dt = (v: string | null) => (v ? `${toThaiDate(v.slice(0, 10))} ${new Date(v).toLocaleTimeString('th-TH', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit' })}` : '');
+  const dt = (v: string | null) => (v ? toThaiDateTime(v) : '');
 
   return (
     <main className="mx-auto max-w-[210mm] bg-white p-[12mm] text-[12px] leading-snug text-black print:p-0">
@@ -45,10 +45,14 @@ export default async function PrintOrder({ params }: { params: Promise<{ id: str
         <p><b>ORDER NO.:</b> {[h.piNo, h.mpiRef && `(${h.mpiRef})`].filter(Boolean).join(' ') || '–'}</p>
         <p><b>วันที่สั่งผลิต:</b> {d(h.orderDate)}</p>
         <p><b>วันที่นัดส่ง:</b> {d(order.prelimDueDate ?? h.requestedDueDate)}</p>
-        <p className="col-span-2"><b>ขนาดสินค้า:</b> {fg ? `PVC FLOORING ${fg.widthInput}"x${fg.thicknessMm.toFixed(2)}mm x${fg.length}${fg.lengthUom}` : order.fgCode} ({order.fgCode})</p>
-        <p><b>ทับหน้า:</b> {fg?.embossFront}</p>
-        <p><b>พื้นหลัง:</b> {fg?.embossBack}</p>
-        <p><b>แกน:</b> {fg?.coreSpec}</p>
+        {order.fgSpec ? (
+          <p className="col-span-2"><b>ขนาดสินค้า (ตามที่อนุมัติ):</b> {order.fgSpec.specText} ({order.fgCode})</p>
+        ) : (<>
+          <p className="col-span-2"><b>ขนาดสินค้า:</b> {fg ? `PVC FLOORING ${fg.widthInput}"x${fg.thicknessMm.toFixed(2)}mm x${fg.length}${fg.lengthUom}` : order.fgCode} ({order.fgCode})</p>
+          <p><b>ทับหน้า:</b> {fg?.embossFront}</p>
+          <p><b>พื้นหลัง:</b> {fg?.embossBack}</p>
+          <p><b>แกน:</b> {fg?.coreSpec}</p>
+        </>)}
         <p><b>Shipping mark:</b> {h.shippingMark || '–'}</p>
       </section>
 
@@ -83,7 +87,7 @@ export default async function PrintOrder({ params }: { params: Promise<{ id: str
       </section>
 
       <footer className="mt-6 grid grid-cols-2 gap-6 text-[11px]">
-        <p>สร้างในระบบเมื่อ: {dt(order.createdAt)}</p>
+        <p>ผู้สั่งผลิต: {names.get(order.createdBy) ?? ''} · {dt(order.createdAt)}</p>
         <p>อนุมัติโดย: {order.approvedBy ? `${names.get(order.approvedBy) ?? ''} · ${dt(order.approvedAt)}` : 'ยังไม่อนุมัติ'}</p>
       </footer>
     </main>

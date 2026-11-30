@@ -45,13 +45,15 @@ export async function loadFgCatalog(db: SupabaseClient): Promise<FgCatalogItem[]
     thicknessMm: Number(r.thickness_mm), length: Number(r.length), lengthUom: r.length_uom as 'Y' | 'M',
     embossFront: (r.emboss_front as string | null) ?? null, embossBack: (r.emboss_back as string | null) ?? null,
     coreSpec: (r.core_spec as string | null) ?? '', active: r.active as boolean,
+    weightMin: r.weight_min == null ? null : Number(r.weight_min), weightStd: r.weight_std == null ? null : Number(r.weight_std),
+    weightMax: r.weight_max == null ? null : Number(r.weight_max),
   }));
 }
 
 export interface OrderRow {
   orderId: string; team: 'export' | 'domestic'; customerId: string; customerName: string; fgCode: string; status: OrderStatus;
   header: OrderHeader; prelimDueDate: string | null; woNo: string | null; approvedAt: string | null; approvedBy: string | null;
-  returnedReason: string | null; cancelledReason: string | null; createdAt: string; lines: (OrderLineInput & { rollsProduced: number })[];
+  returnedReason: string | null; cancelledReason: string | null; createdAt: string; createdBy: string; fgSpec: { specText: string } | null; lines: (OrderLineInput & { rollsProduced: number })[];
 }
 
 export async function loadOrder(db: SupabaseClient, orderId: string): Promise<OrderRow | null> {
@@ -68,7 +70,7 @@ export async function loadOrder(db: SupabaseClient, orderId: string): Promise<Or
       requestedDueDate: o.requested_due_date, shippingMark: o.shipping_mark, notes: o.notes,
     },
     prelimDueDate: o.prelim_due_date, woNo: o.wo_no, approvedAt: o.approved_at, approvedBy: o.approved_by,
-    returnedReason: o.returned_reason, cancelledReason: o.cancelled_reason, createdAt: o.created_at,
+    returnedReason: o.returned_reason, cancelledReason: o.cancelled_reason, createdAt: o.created_at, createdBy: o.created_by, fgSpec: o.fg_spec,
     lines: (lines ?? []).map(l => ({ lineNo: l.line_no, customerCode: l.customer_code ?? '', designId: l.design_id, rollsOrdered: l.rolls_ordered, rollsProduced: l.rolls_produced })),
   };
 }

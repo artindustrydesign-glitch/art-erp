@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { createServerSupabase } from '@/lib/supabase/server';
-import { getMe, isSales } from '@/lib/me';
+import { canSeeBom, getMe, isSales } from '@/lib/me';
 
 export default async function Home() {
   const supabase = await createServerSupabase();
@@ -29,10 +29,10 @@ export default async function Home() {
             <span className="block text-sm text-slate-500">ยืนยันวันนัด และดู WO ที่ส่งมา</span>
           </Link>
         )}
-        <Link href="/master/fg" className="rounded-xl border border-slate-200 bg-white p-4 hover:border-slate-400">
+        {canSeeBom(me) && <Link href="/master/fg" className="rounded-xl border border-slate-200 bg-white p-4 hover:border-slate-400">
           <span className="font-medium">ข้อมูลสินค้า (FG)</span>
           <span className="block text-sm text-slate-500">สเปคและสถานะ BOM ของ FG ทั้งหมด</span>
-        </Link>
+        </Link>}
       </nav>
     </main>
   );

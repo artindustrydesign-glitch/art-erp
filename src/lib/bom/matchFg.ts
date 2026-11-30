@@ -1,6 +1,7 @@
 export interface FgCatalogItem {
   code: string; refCustomers: string[]; widthInput: string; thicknessMm: number; length: number; lengthUom: 'Y' | 'M';
   embossFront: string | null; embossBack: string | null; coreSpec: string; active: boolean;
+  weightMin?: number | null; weightStd?: number | null; weightMax?: number | null;
 }
 export interface SpecCriteria {
   widthInput?: string; thicknessMm?: number; length?: number; lengthUom?: 'Y' | 'M';
@@ -56,4 +57,11 @@ export function matchFg(items: FgCatalogItem[], c: Required<SpecCriteria>, custo
   if (hits.length === 1) return { kind: 'one', code: hits[0].code };
   const ordered = [...hits].sort((a, b) => Number(usedBy(b, customer)) - Number(usedBy(a, customer)) || a.code.localeCompare(b.code));
   return { kind: 'many', codes: ordered.map(h => h.code) };
+}
+
+const kgText = (n: number) => n.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/** Standard roll weight range for the sales FG box (weights are not formula data, so sales may see them). */
+export function fgWeightsText(w: { weightMin?: number | null; weightStd?: number | null; weightMax?: number | null }): string {
+  if (w.weightMin == null || w.weightMax == null) return 'ยังไม่มีน้ำหนักมาตรฐาน';
+  return `นน./ม้วน ${kgText(w.weightMin)} – ${kgText(w.weightMax)} กก.${w.weightStd != null ? ` (เฉลี่ย ${kgText(w.weightStd)})` : ''}`;
 }

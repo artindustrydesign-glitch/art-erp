@@ -22,3 +22,8 @@ it('snapshot totals equal sum of lines', () => {
 it('buildSnapshot throws on invalid order', () => {
   expect(() => buildSnapshot(okFg, [line(1, 'C300-1', 5)], ctx())).toThrow('ลายถูกยกเลิก');
 });
+
+it('snapshot carries the frozen FG spec text', () => {
+  const s = buildSnapshot(okFg, [line(1, 'A020-5', 1)], ctx(), { specText: '72x0.35x20M | CM001/008 | 73*2.7*4', weightMin: 1, weightStd: 2, weightMax: 3 });
+  expect(s.fgSpec).toEqual({ specText: '72x0.35x20M | CM001/008 | 73*2.7*4', weightMin: 1, weightStd: 2, weightMax: 3 });
+});

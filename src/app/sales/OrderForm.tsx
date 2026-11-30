@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { matchFg, specOptions, type FgCatalogItem, type SpecCriteria, type SpecField } from '@/lib/bom/matchFg';
+import { fgWeightsText, matchFg, specOptions, type FgCatalogItem, type SpecCriteria, type SpecField } from '@/lib/bom/matchFg';
 import { addCustomer, requestNewFg, saveDraft, submitOrder, cancelOrder } from '@/lib/sales/actions';
 import type { OrderCheck, OrderHeader, OrderLineInput } from '@/lib/sales/types';
 import { btn, Card, input, Note, Pill } from '@/components/ui';
@@ -290,6 +290,7 @@ function FgBox({ item }: { item: FgCatalogItem }) {
     <div className="rounded-lg border border-green-300 bg-green-50 p-3 text-sm">
       <span className="font-semibold">{item.code}</span>{' '}
       {item.widthInput}x{item.thicknessMm.toFixed(2)}x{item.length}{item.lengthUom} | {item.embossFront}/{item.embossBack} | แกน {item.coreSpec}
+      <span className="block">{fgWeightsText(item)}</span>
       {item.refCustomers.length > 0 && <span className="block text-slate-500">ลูกค้าอ้างอิง: {item.refCustomers.join(', ')}</span>}
     </div>
   );
