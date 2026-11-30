@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createBrowserSupabase } from '@/lib/supabase/client';
+import { btn, input, label } from '@/components/ui';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -14,39 +15,31 @@ export default function LoginPage() {
     const form = new FormData(e.currentTarget);
     setBusy(true);
     setError(null);
-    const { error } = await createBrowserSupabase().auth.signInWithPassword({
-      email: String(form.get('email')),
-      password: String(form.get('password')),
-    });
+    const { error } = await createBrowserSupabase().auth.signInWithPassword({ email: String(form.get('email')), password: String(form.get('password')) });
     setBusy(false);
-    if (error) {
-      setError('อีเมลหรือรหัสผ่านไม่ถูกต้อง');
-      return;
-    }
+    if (error) return setError('อีเมลหรือรหัสผ่านไม่ถูกต้อง');
     router.replace('/');
     router.refresh();
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 px-4">
-      <div>
-        <h1 className="text-2xl font-semibold">ART ERP</h1>
-        <p className="text-sm text-slate-500">เข้าสู่ระบบด้วยบัญชีที่ผู้ดูแลระบบสร้างให้</p>
+    <main className="grid min-h-screen place-items-center bg-[radial-gradient(ellipse_at_top,_#fbe3e1,_#eef1f4_60%)] px-4">
+      <div className="w-full max-w-sm">
+        <div className="mb-6 flex flex-col items-center gap-3 text-center">
+          <span className="grid h-14 w-14 place-items-center rounded-2xl bg-brand-600 font-display text-lg font-bold text-white shadow-lg shadow-brand-600/30">ART</span>
+          <div>
+            <h1 className="text-2xl font-semibold">ART ERP</h1>
+            <p className="text-sm text-slate-500">บริษัท อาร์ตอุตสาหกรรม จำกัด</p>
+          </div>
+        </div>
+        <form onSubmit={onSubmit} className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-900/5">
+          <label className={label}>อีเมล<input name="email" type="email" required autoComplete="email" className={input} /></label>
+          <label className={label}>รหัสผ่าน<input name="password" type="password" required autoComplete="current-password" className={input} /></label>
+          {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+          <button disabled={busy} className={btn.primary}>{busy ? 'กำลังเข้าสู่ระบบ…' : 'เข้าสู่ระบบ'}</button>
+          <p className="text-center text-xs text-slate-500">ลืมรหัสผ่าน หรือยังไม่มีบัญชี ติดต่อผู้ดูแลระบบ</p>
+        </form>
       </div>
-      <form onSubmit={onSubmit} className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4">
-        <label className="flex flex-col gap-1 text-sm">
-          อีเมล
-          <input name="email" type="email" required autoComplete="email" className="rounded-lg border border-slate-300 px-3 py-2" />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          รหัสผ่าน
-          <input name="password" type="password" required autoComplete="current-password" className="rounded-lg border border-slate-300 px-3 py-2" />
-        </label>
-        {error && <p className="text-sm text-red-700">{error}</p>}
-        <button disabled={busy} className="rounded-lg bg-red-700 px-3 py-2 font-medium text-white disabled:opacity-50">
-          {busy ? 'กำลังเข้าสู่ระบบ…' : 'เข้าสู่ระบบ'}
-        </button>
-      </form>
     </main>
   );
 }

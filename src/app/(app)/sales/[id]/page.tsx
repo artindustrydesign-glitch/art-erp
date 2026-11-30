@@ -9,6 +9,10 @@ import OrderForm from '../OrderForm';
 import OrderView from './OrderView';
 import CancelButton from './CancelButton';
 import ManagerPanel from './ManagerPanel';
+import StatusSteps from './StatusSteps';
+import { STATUS_LABEL } from '@/lib/sales/status';
+import { STATUS_TONE } from '@/lib/sales/statusTone';
+import { Pill } from '@/components/ui';
 import { toThaiDate } from '@/lib/thaiDate';
 
 export default async function OrderPage({ params }: { params: Promise<{ id: string }> }) {
@@ -23,7 +27,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   if (editable) {
     const [customers, ctx, fg] = await Promise.all([loadCustomers(db), loadBomAndColorContext(db), loadFgRow(db, order.fgCode)]);
     return (
-      <Page title="แก้ไขใบสั่งผลิต (ร่าง)" back={back}>
+      <Page title="แก้ไขใบสั่งผลิต" subtitle={<>สถานะ <Pill tone="mute" dot>ร่าง</Pill> · {order.customerName}</>} back={back} wide>
         <OrderForm orderId={order.orderId} customers={customers} catalog={catalog} designs={designs}
           initial={{ customerId: order.customerId, fgCode: order.fgCode, header: order.header, lines: order.lines, returnedReason: order.returnedReason }}
           initialCheck={validateOrder(fg, order.lines, ctx)} />
@@ -44,11 +48,12 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
     ];
   }
   return (
-    <Page title={order.woNo ? `ใบสั่งผลิต ${order.woNo}` : 'ใบสั่งผลิต'} back={back}
+    <Page title={order.woNo ?? 'ใบสั่งผลิต'} subtitle={<span className="inline-flex items-center gap-2"><Pill tone={STATUS_TONE[order.status]} dot>{STATUS_LABEL[order.status]}</Pill>{order.customerName}{order.header.piNo ? ` · ${order.header.piNo}` : ''}</span>} back={back}
       actions={<div className="flex gap-2">
         <Link href={`/sales/${id}/print`} className={btn.plain}>พิมพ์</Link>
         {ownerCanCancel && <CancelButton orderId={id} />}
       </div>}>
+      <StatusSteps status={order.status} notes={{ awaiting_approval: order.prelimDueDate ? `นัด ${toThaiDate(order.prelimDueDate)}` : undefined, released: order.woNo ?? undefined }} />
       {managerChecks && <ManagerPanel orderId={id} checks={managerChecks} />}
       <OrderView order={order} fg={catalog.find(c => c.code === order.fgCode)} designStatus={new Map(designs.map(d => [d.id, d.status]))} />
     </Page>

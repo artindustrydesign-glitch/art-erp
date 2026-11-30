@@ -1,5 +1,34 @@
 @import "tailwindcss";
 
+/* ART brand tokens (same language as the PM-ST-01 shop-floor app). */
+@theme {
+  --font-sans: "IBM Plex Sans Thai", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Chakra Petch", "IBM Plex Sans Thai", system-ui, sans-serif;
+  --color-brand-50: #fdf2f1;
+  --color-brand-100: #fbe3e1;
+  --color-brand-200: #f6c4c0;
+  --color-brand-500: #e0453b;
+  --color-brand-600: #d0281f;
+  --color-brand-700: #ad1f18;
+  --color-brand-800: #8e1c16;
+  --color-ink: #16212b;
+  --color-canvas: #eef1f4;
+}
+
 body {
-  font-family: "IBM Plex Sans Thai", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family: var(--font-sans);
+  background: var(--color-canvas);
+  color: var(--color-ink);
+}
+
+h1, h2, .font-display {
+  font-family: var(--font-display);
+  letter-spacing: 0.01em;
+}
+
+.tabular-nums { font-variant-numeric: tabular-nums; }
+
+@media print {
+  .no-print { display: none !important; }
+  body { background: white; }
 }

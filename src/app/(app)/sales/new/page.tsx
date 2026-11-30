@@ -10,7 +10,7 @@ export default async function NewOrder() {
   if (!me?.team) return <Page title="เปิดใบสั่งผลิต" back={{ href: '/sales', label: 'ใบสั่งผลิต' }}><p>เฉพาะพนักงานขายทีมส่งออกหรือทีมในประเทศ</p></Page>;
   const [customers, catalog, designs] = await Promise.all([loadCustomers(db), loadFgCatalog(db), loadDesignList(db)]);
   return (
-    <Page title="เปิดใบสั่งผลิต" back={{ href: '/sales', label: 'ใบสั่งผลิต' }}>
+    <Page title="เปิดใบสั่งผลิตใหม่" subtitle="ทำตาม 4 ขั้น แล้วกด “ส่งให้วางแผนยืนยันวัน”" back={{ href: '/sales', label: 'ใบสั่งผลิต' }} wide>
       <OrderForm customers={customers} catalog={catalog} designs={designs} />
     </Page>
   );
