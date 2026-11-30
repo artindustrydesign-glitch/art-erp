@@ -4,7 +4,8 @@ import { computeWoLineBom, type ColorContext } from '../woLine';
 import { ctx, fg050, formula } from './helpers';
 
 const fg = fg050({ pfThicknessMm: 0.06 });
-const base = ctx({ formulas: [formula('PF-02', 'PF', 1.3), formula('BK-02', 'BK', 1.7)] });
+const L = [{ rmCode: 'RM-C001', qty: 100 }];
+const base = ctx({ formulas: [formula('BK-01', 'BK', 1.75, L), formula('PF-02', 'PF', 1.3, L), formula('BK-02', 'BK', 1.7, L)] });
 const colors = (over: Partial<ColorContext> = {}): ColorContext => ({
   designs: new Map([
     ['A001-5', { status: 'พร้อมใช้งาน', printColorRaw: ' สีเหลืองส้ม ' }],
@@ -30,7 +31,7 @@ describe('computeWoLineBom', () => {
     const r = computeWoLineBom({ fg, designId: 'A001-5', qtyRolls: 12 }, full);
     const kg = (l: string) => r.layers.filter(x => x.layer === l).reduce((a, x) => a + x.kg, 0);
     expect(kg('BK')).toBeCloseTo(d.bkKgPerRoll! * 12, 9);
-    expect(kg('PF')).toBeCloseTo(0.06 * 1.3 * d.prodAreaM2 * 12, 9);
+    expect(kg('PF')).toBeCloseTo(0.06 * 1.3 * d.prodAreaM2! * 12, 9);
     expect(kg('CL')).toBeCloseTo(d.clKgPerRoll! * 12, 9);
     expect(r.layers.find(x => x.layer === 'PF')!.formulaCode).toBe('PF-02');
     expect(r.coreQty).toBe(12);
@@ -80,6 +81,31 @@ describe('computeWoLineBom', () => {
   it('unknown formula is a check failure', () => {
     const r = computeWoLineBom({ fg: { ...fg, clFormula: 'CL-99' }, designId: 'A001-5', qtyRolls: 1 }, full);
     expect(r.checkStatus).toBe('ไม่พบสูตร CL-99');
+    expect(r.ok).toBe(false);
+  });
+});
+
+describe('never OK with a silently empty layer (final review fix)', () => {
+  it('no backing weight blocks the line', () => {
+    const r = computeWoLineBom({ fg: { ...fg, backingRollKg: null }, designId: 'A001-5', qtyRolls: 10 }, full);
+    expect(r.checkStatus).toBe('ไม่มีน้ำหนักพื้นหลัง: ระบุรหัสพื้นหลัง (SF)');
+    expect(r.ok).toBe(false);
+  });
+
+  it('no clear thickness and no SC blocks the line', () => {
+    const r = computeWoLineBom({ fg: { ...fg, clThicknessMm: null }, designId: 'A001-5', qtyRolls: 10 }, full);
+    expect(r.checkStatus).toBe('FG ยังไม่มีความหนาพื้นพิมพ์/ใส');
+  });
+
+  it('PF density 0 counts as missing', () => {
+    const zero = { ...full, formulas: new Map(full.formulas).set('PF-02', formula('PF-02', 'PF', 0)) };
+    expect(computeWoLineBom({ fg, designId: 'A001-5', qtyRolls: 10 }, zero).checkStatus).toBe('FG ยังไม่มีความหนาพื้นพิมพ์/ใส');
+  });
+
+  it('formula without RM lines blocks the line', () => {
+    const noLines = { ...full, formulas: new Map(full.formulas).set('PF-02', formula('PF-02', 'PF', 1.3, [])) };
+    const r = computeWoLineBom({ fg, designId: 'A001-5', qtyRolls: 10 }, noLines);
+    expect(r.checkStatus).toBe('สูตร PF-02 ยังไม่มีรายการวัตถุดิบ');
     expect(r.ok).toBe(false);
   });
 });

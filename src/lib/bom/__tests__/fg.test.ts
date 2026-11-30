@@ -15,7 +15,7 @@ describe('deriveFg', () => {
   it('areas', () => {
     const d = deriveFg(fg050(), ctx());
     expect(Math.abs(d.setLengthM - 20.4)).toBeLessThan(0.005);
-    expect(Math.abs(d.prodAreaM2 - 39.38)).toBeLessThan(0.01);
+    expect(Math.abs(d.prodAreaM2! - 39.38)).toBeLessThan(0.01);
     expect(d.fgAreaM2).toBeCloseTo(1.8288 * d.setLengthM, 9);
   });
 
@@ -64,7 +64,7 @@ describe('deriveFg', () => {
     const probe = deriveFg(fg050({ pfThicknessMm: 0.06, backingSfCode: 'SB-023', clSfCode: 'SC-018' }), ctx({ sf }));
     const d = deriveFg(fg050({ pfThicknessMm: 0.06, backingSfCode: 'SB-023', clSfCode: 'SC-018', weightStd: probe.netWeightCalc! }), ctx({ sf }));
     expect(d.backLogo).toBe('MP FLOOR');
-    expect(d.clKgPerRoll).toBeCloseTo((30 / (83 * 0.0254 * 4000 * 0.9144)) * d.prodAreaM2, 9);
+    expect(d.clKgPerRoll).toBeCloseTo((30 / (83 * 0.0254 * 4000 * 0.9144)) * d.prodAreaM2!, 9);
     expect(d.status).toBe('OK');
   });
 
@@ -78,5 +78,20 @@ describe('deriveFg', () => {
     const sf = [{ code: 'SC-018', type: 'CL' as const, widthIn: 83, thicknessMm: 0.008, rollLengthYd: 4000, backPrint: null, weightStd: null, speedPlan: null }];
     const d = deriveFg(fg050({ pfThicknessMm: 0.06, clSfCode: 'SC-018' }), ctx({ sf }));
     expect(d.status).toBe('รหัสใส (SC) ไม่มีน้ำหนักในสเปค');
+  });
+});
+
+describe('zero density (final review fix)', () => {
+  it('CL density 0 is treated as missing, not 0 kg', () => {
+    const c = ctx();
+    c.formulas.set('CL-01', { ...c.formulas.get('CL-01')!, density: 0 });
+    const d = deriveFg(fg050({ pfThicknessMm: 0.06 }), c);
+    expect(d.clKgPerRoll).toBeNull();
+    expect(d.ok).toBe(false);
+  });
+
+  it('prodAreaM2 is null, not NaN, without backing width', () => {
+    const d = deriveFg(fg050({ backingWidthIn: null }), ctx());
+    expect(d.prodAreaM2).toBeNull();
   });
 });

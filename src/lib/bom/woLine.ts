@@ -31,7 +31,8 @@ export function computeWoLineBom(input: WoLineInput, ctx: BomContext & ColorCont
   const design = designId ? ctx.designs.get(designId) : undefined;
   const colorName = design ? ctx.colorAlias.get(design.printColorRaw.trim()) ?? null : null;
   const pfFormula = colorName ? ctx.printColorFormula.get(colorName) ?? null : null;
-  const pfDensity = pfFormula ? ctx.formulas.get(pfFormula)?.density ?? null : null;
+  const rawPfDensity = pfFormula ? ctx.formulas.get(pfFormula)?.density ?? null : null;
+  const pfDensity = rawPfDensity !== null && rawPfDensity > 0 ? rawPfDensity : null;
 
   const layers: LayerKg[] = [];
   const bkTotal = (derived.bkKgPerRoll ?? 0) * qtyRolls * loss;
@@ -41,7 +42,9 @@ export function computeWoLineBom(input: WoLineInput, ctx: BomContext & ColorCont
     layers.push({ layer: 'BK', formulaCode: fg.bkFormula, kg: bkTotal });
   }
   const pfKg =
-    fg.pfThicknessMm !== null && pfDensity !== null ? fg.pfThicknessMm * pfDensity * derived.prodAreaM2 * qtyRolls * loss : null;
+    fg.pfThicknessMm !== null && pfDensity !== null && derived.prodAreaM2 !== null
+      ? fg.pfThicknessMm * pfDensity * derived.prodAreaM2 * qtyRolls * loss
+      : null;
   if (pfFormula && pfKg !== null && Number.isFinite(pfKg)) layers.push({ layer: 'PF', formulaCode: pfFormula, kg: pfKg });
   if (fg.clFormula) layers.push({ layer: 'CL', formulaCode: fg.clFormula, kg: (derived.clKgPerRoll ?? 0) * qtyRolls * loss });
 
@@ -67,6 +70,11 @@ export function computeWoLineBom(input: WoLineInput, ctx: BomContext & ColorCont
       return 'สัดส่วนสูตร BK ไม่ครบ 100%';
     const missing = layers.find(l => !ctx.formulas.has(l.formulaCode));
     if (missing) return `ไม่พบสูตร ${missing.formulaCode}`;
+    // Never OK while a layer would be silently 0 kg (stricter than the workbook, by design).
+    if (derived.bkKgPerRoll === null) return 'ไม่มีน้ำหนักพื้นหลัง: ระบุรหัสพื้นหลัง (SF)';
+    if (derived.clKgPerRoll === null) return 'FG ยังไม่มีความหนาพื้นพิมพ์/ใส';
+    const empty = layers.find(l => ctx.formulas.get(l.formulaCode)!.lines.reduce((a, x) => a + x.qty, 0) <= 0);
+    if (empty) return `สูตร ${empty.formulaCode} ยังไม่มีรายการวัตถุดิบ`;
     return 'OK';
   }
 }

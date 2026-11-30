@@ -15,7 +15,11 @@ export function parseWidthM(widthInput: string): number | null {
 
 /** Reproduces the calculated columns of FG_Master (E, J, X, AC–AL). */
 export function deriveFg(fg: FgSpec, ctx: BomContext): FgDerived {
-  const density = (code: string | null) => (code ? ctx.formulas.get(code)?.density ?? null : null);
+  // Density 0 or negative is treated as missing: it would give a silent 0 kg layer.
+  const density = (code: string | null) => {
+    const d = code ? ctx.formulas.get(code)?.density ?? null : null;
+    return d !== null && d > 0 ? d : null;
+  };
   const backingSf = fg.backingSfCode ? ctx.sf.get(fg.backingSfCode) : undefined;
   const clSf = fg.clSfCode ? ctx.sf.get(fg.clSfCode) : undefined;
 
@@ -23,7 +27,7 @@ export function deriveFg(fg: FgSpec, ctx: BomContext): FgDerived {
   const setLengthM = fg.setLengthYd * YD_TO_M;
   const fgAreaM2 = widthM === null ? null : widthM * setLengthM;
   const backingWidthM = fg.backingWidthIn === null ? null : fg.backingWidthIn * IN_TO_M;
-  const prodAreaM2 = (backingWidthM ?? NaN) * setLengthM;
+  const prodAreaM2 = backingWidthM === null ? null : backingWidthM * setLengthM;
 
   const backingKgM2 = finite(
     fg.backingSfCode
@@ -32,19 +36,19 @@ export function deriveFg(fg: FgSpec, ctx: BomContext): FgDerived {
         ? fg.backingRollKg / (backingWidthM * fg.backingRollYd * YD_TO_M)
         : null,
   );
-  const bkKgPerRoll = finite(backingKgM2 === null ? null : backingKgM2 * prodAreaM2);
+  const bkKgPerRoll = finite(backingKgM2 === null || prodAreaM2 === null ? null : backingKgM2 * prodAreaM2);
 
   const pfDensity = density(ctx.settings.pfEstFormula);
   const pfKgPerRollEst =
-    fg.pfThicknessMm === null || pfDensity === null ? 0 : finite(fg.pfThicknessMm * pfDensity * prodAreaM2) ?? 0;
+    fg.pfThicknessMm === null || pfDensity === null || prodAreaM2 === null ? 0 : finite(fg.pfThicknessMm * pfDensity * prodAreaM2) ?? 0;
 
   let clKgPerRoll: number | null;
   if (fg.clSfCode) {
     const kgM2 = clSf ? sfKgPerM2(clSf) : null;
-    clKgPerRoll = finite(kgM2 === null ? null : kgM2 * prodAreaM2);
+    clKgPerRoll = finite(kgM2 === null || prodAreaM2 === null ? null : kgM2 * prodAreaM2);
   } else {
     const d = density(fg.clFormula);
-    clKgPerRoll = finite(fg.clThicknessMm === null || d === null ? null : fg.clThicknessMm * d * prodAreaM2);
+    clKgPerRoll = finite(fg.clThicknessMm === null || d === null || prodAreaM2 === null ? null : fg.clThicknessMm * d * prodAreaM2);
   }
 
   const compoundKgPerRoll =
@@ -57,7 +61,7 @@ export function deriveFg(fg: FgSpec, ctx: BomContext): FgDerived {
 
   const status = specStatus();
   return {
-    widthM, setLengthM, fgAreaM2, prodAreaM2: prodAreaM2, backingKgM2, bkKgPerRoll, pfKgPerRollEst, clKgPerRoll,
+    widthM, setLengthM, fgAreaM2, prodAreaM2, backingKgM2, bkKgPerRoll, pfKgPerRollEst, clKgPerRoll,
     compoundKgPerRoll, netWeightCalc, weightDiffPct, backLogo, status, ok: status.startsWith('OK'),
   };
 

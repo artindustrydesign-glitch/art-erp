@@ -46,7 +46,7 @@ export interface FgDerived {
   widthM: number | null;
   setLengthM: number;
   fgAreaM2: number | null;
-  prodAreaM2: number;
+  prodAreaM2: number | null;
   backingKgM2: number | null;
   bkKgPerRoll: number | null;
   pfKgPerRollEst: number;
