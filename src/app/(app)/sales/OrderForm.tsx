@@ -1,14 +1,14 @@
 'use client';
-
 import { useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
+import DesignThumb from '@/components/DesignThumb';
 import { fgWeightsText, matchFg, normalizeCustomer, specOptions, type FgCatalogItem, type SpecCriteria, type SpecField } from '@/lib/bom/matchFg';
 import { addCustomer, cancelOrder, requestNewFg, saveDraft, submitOrder } from '@/lib/sales/actions';
 import type { OrderCheck, OrderHeader, OrderLineInput } from '@/lib/sales/types';
 import { btn, Card, input, label, Note, Pill } from '@/components/ui';
 
 type Customer = { customerId: string; name: string };
-type Design = { id: string; status: string };
+type Design = { id: string; status: string; imageFileId: string | null };
 type Line = OrderLineInput & { key: number };
 
 export interface OrderFormProps {
@@ -223,9 +223,13 @@ export default function OrderForm({ orderId, customers: initialCustomers, catalo
                 <div key={l.key} className="grid grid-cols-[28px_1fr_32px] items-start gap-2 rounded-xl border border-slate-200 p-2 sm:grid-cols-[28px_1fr_1.3fr_110px_1fr_32px] sm:border-0 sm:p-0">
                   <span className="pt-2.5 text-center text-sm font-medium text-slate-400">{n || '·'}</span>
                   <div className="col-span-1 grid grid-cols-2 gap-2 sm:contents">
-                    <input className={input} placeholder="รหัสลูกค้า" value={l.customerCode} onChange={e => updateLine(l.key, { customerCode: e.target.value })} />
-                    <input className={`${input} font-medium`} list="designs" placeholder="เช่น A020-5" value={l.designId}
-                      onChange={e => updateLine(l.key, { designId: e.target.value })} onBlur={e => updateLine(l.key, { designId: canonicalDesign(e.target.value) })} />
+                    <input className={`${input} col-span-2 sm:col-span-1`} placeholder="รหัสลูกค้า" value={l.customerCode} onChange={e => updateLine(l.key, { customerCode: e.target.value })} />
+                    <div className="col-span-2 flex items-start gap-2 sm:col-span-1">
+                      {d ? <DesignThumb fileId={d.imageFileId} designId={d.id} className="h-10 w-10" link />
+                        : <span className="h-10 w-10 shrink-0 rounded-md bg-slate-50" aria-hidden />}
+                      <input className={`${input} font-medium`} list="designs" placeholder="เช่น A020-5" value={l.designId}
+                        onChange={e => updateLine(l.key, { designId: e.target.value })} onBlur={e => updateLine(l.key, { designId: canonicalDesign(e.target.value) })} />
+                    </div>
                     <input className={`${input} text-right tabular-nums ${rollsBad ? 'border-red-400' : ''}`} type="number" min={1} step={1} inputMode="numeric" placeholder="ม้วน"
                       value={l.rollsOrdered || ''} onChange={e => updateLine(l.key, { rollsOrdered: Number(e.target.value) })} />
                     <div className="flex flex-wrap items-center gap-1 pt-1.5">
