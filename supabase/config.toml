@@ -11,3 +11,8 @@ enable_signup = false
 # The app reads/writes through these schemas; RLS still applies. Hosted project: Settings → API → Exposed schemas.
 schemas = ["public", "graphql_public", "core", "sales", "planning"]
 extra_search_path = ["public", "extensions"]
+
+[db.seed]
+# Generated in CI from data/import by `npm run import:seed`; idempotent upserts.
+enabled = true
+sql_paths = ["./seed/master.sql"]
