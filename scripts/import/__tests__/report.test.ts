@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildMasterData } from '../build';
 import { renderIssuesReport } from '../report';
 import { toSeedSql } from '../seedSql';
-import { fgRow, minimalSheets } from './fixtures';
+import { fgRow, hdr, minimalSheets } from './fixtures';
 
 describe('renderIssuesReport', () => {
   it('report lists FG status counts', () => {
@@ -39,4 +39,13 @@ describe('toSeedSql', () => {
     expect(sql).toContain("array['A','B']::text[]");
     expect(sql).toMatch(/'FG-0001'.*null/);
   });
+});
+
+it('seed inserts customers and designs insert-only', () => {
+  const s = minimalSheets([fgRow('FG-0001')]);
+  s['Design_ลิงก์'] = [hdr('Design_ลิงก์'), ['A001-1', 'A001', '1', 'พร้อมใช้งาน', 'ขาว']];
+  const sql = toSeedSql(buildMasterData(s).data);
+  expect(sql).toContain('insert into core.customers (name)');
+  expect(sql).toContain("insert into core.designs");
+  expect(sql).toContain("'A001-1'");
 });

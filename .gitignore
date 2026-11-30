@@ -48,3 +48,7 @@ supabase/seed/*.sql
 
 # raw spreadsheet exports
 data/import/raw/
+
+!.env.example
+supabase/.temp/
+supabase/.branches/

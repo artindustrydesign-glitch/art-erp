@@ -76,3 +76,27 @@ describe('buildMasterData', () => {
     expect(hdr('FG_Master')).toHaveLength(42);
   });
 });
+
+describe('customers and designs (plan 2)', () => {
+  it('customers de-duplicated case-insensitively', () => {
+    const { data } = buildMasterData(minimalSheets([fgRow('FG-0001', { 2: 'S.K.J., B' }), fgRow('FG-0002', { 2: 's.k.j.', 3: '54' })]));
+    expect(data.customers.map(c => c.name)).toEqual(['S.K.J.', 'B']);
+  });
+
+  it('designs imported with status, empty status kept as null', () => {
+    const s = minimalSheets([]);
+    s['Design_ลิงก์'] = [hdr('Design_ลิงก์'), ['A001-1', 'A001', '1', 'พร้อมใช้งาน', 'ขาว'], ['A002-1', 'A002', '1', '', '#N/A']];
+    const { data } = buildMasterData(s);
+    expect(data.designs).toEqual([
+      { designId: 'A001-1', patternCode: 'A001', colorNo: '1', designStatus: 'พร้อมใช้งาน', printColorRaw: 'ขาว' },
+      { designId: 'A002-1', patternCode: 'A002', colorNo: '1', designStatus: null, printColorRaw: null },
+    ]);
+  });
+
+  it('design header drift is error', () => {
+    const s = minimalSheets([]);
+    s['Design_ลิงก์'] = [['x'], ['A001-1']];
+    const { issues } = buildMasterData(s);
+    expect(issues.some(i => i.severity === 'error' && i.sheet === 'Design_ลิงก์')).toBe(true);
+  });
+});

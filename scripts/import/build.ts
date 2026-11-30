@@ -17,6 +17,7 @@ export interface FgRow extends FgSpec {
   weightMin: number | null; weightMax: number | null; backingThicknessMm: number | null; backingNote: string | null;
   refQcNo: number | null;
 }
+export interface DesignRow { designId: string; patternCode: string | null; colorNo: string | null; designStatus: string | null; printColorRaw: string | null }
 export interface MachineRow { machineCode: string; machineGroup: string; product: string; productType: 'WIP' | 'FG'; woPrefix: string | null; note: string | null }
 
 export interface MasterData {
@@ -31,6 +32,8 @@ export interface MasterData {
   sfRows: SfRow[];
   fg: FgRow[];
   machines: MachineRow[];
+  customers: { name: string }[];
+  designs: DesignRow[];
 }
 
 /** Expected header text at fixed column positions. A mismatch means the workbook layout changed. */
@@ -45,6 +48,7 @@ const HEADERS: Record<string, [number, string][]> = {
   FG_Master: [[0, 'รหัส FG'], [2, 'ลูกค้า (อ้างอิง SD-QC-01)'], [3, 'หน้ากว้าง (นิ้ว หรือ M)'], [8, 'ยาวตั้ง (หลา)'], [16, 'พื้นหลัง กว้าง (นิ้ว)'],
     [19, 'นน.พื้นหลัง/ม้วน ART (กก.)'], [20, 'พื้นพิมพ์ หนา (มม.)'], [22, 'ใสทับหน้า หนา (มม.)'], [24, 'สูตร BK'], [26, 'สูตร CL'],
     [27, 'ลำดับใน SD-QC-01'], [38, 'รหัสพื้นหลัง (SF)'], [40, 'รหัสใสทับหน้า (SC)']],
+  'Design_ลิงก์': [[0, 'ID'], [1, 'ลาย'], [2, 'สี'], [3, 'สถานะ'], [4, 'สีพื้นพิมพ์']],
   'เครื่องจักร': [[0, 'เครื่อง'], [1, 'กลุ่ม'], [2, 'สิ่งที่ผลิต'], [3, 'ประเภท'], [4, 'ตัวนำหน้าเลข WO'], [6, 'หมายเหตุ']],
 };
 
@@ -208,8 +212,26 @@ export function buildMasterData(raw: RawSheets): { data: MasterData; issues: Imp
     machines.push({ machineCode: r[0], machineGroup: r[1], product: r[2], productType: r[3], woPrefix: txt(r[4]), note: txt(r[6]) });
   }
 
+  // Customers: distinct names referenced by FG, case-insensitive, first spelling wins.
+  const customers: { name: string }[] = [];
+  const seenCustomer = new Set<string>();
+  for (const f of fg) for (const name of f.refCustomers) {
+    const k = name.toLowerCase();
+    if (!seenCustomer.has(k)) { seenCustomer.add(k); customers.push({ name }); }
+  }
+
+  // Designs (Design Master snapshot)
+  const designs: DesignRow[] = [];
+  const seenDesign = new Set<string>();
+  for (const r of raw['Design_ลิงก์'] ? rows('Design_ลิงก์') : []) {
+    if (!r[0]) continue;
+    if (seenDesign.has(r[0])) { issue('error', 'Design_ลิงก์', r[0], 'รหัสลายซ้ำ ใช้แถวแรก'); continue; }
+    seenDesign.add(r[0]);
+    designs.push({ designId: r[0], patternCode: txt(r[1]), colorNo: txt(r[2]), designStatus: txt(r[3]), printColorRaw: txt(r[4]) });
+  }
+
   return {
-    data: { settings, settingRows, rm, formulaRows, formulas, printColors, colorAlias, sf, sfRows, fg, machines },
+    data: { settings, settingRows, rm, formulaRows, formulas, printColors, colorAlias, sf, sfRows, fg, machines, customers, designs },
     issues,
   };
 }

@@ -45,6 +45,9 @@ export function toSeedSql(d: MasterData): string {
         f.backingRollKg, f.backingNote, f.pfThicknessMm, f.clThicknessMm, f.bkFormula, f.clFormula, f.refQcNo, f.backingSfCode, f.clSfCode])),
     upsert('machines', ['machine_code', 'machine_group', 'product', 'product_type', 'wo_prefix', 'note'], ['machine_code', 'product'],
       d.machines.map(m => [m.machineCode, m.machineGroup, m.product, m.productType, m.woPrefix, m.note])),
+    upsert('customers', ['name'], ['name'], d.customers.map(c => [c.name])),
+    upsert('designs', ['design_id', 'pattern_code', 'color_no', 'design_status', 'print_color_raw'], ['design_id'],
+      d.designs.map(x => [x.designId, x.patternCode, x.colorNo, x.designStatus, x.printColorRaw])),
     'commit;',
     '',
   ].join('\n');
