@@ -50,6 +50,8 @@ export default function OrderForm({ orderId, customers: initialCustomers, catalo
   const [check, setCheck] = useState<OrderCheck | undefined>(initialCheck);
   const [msg, setMsg] = useState<{ tone: 'bad' | 'info'; text: string } | null>(null);
   const [newCustomer, setNewCustomer] = useState('');
+  const [showRequest, setShowRequest] = useState(false);
+  const [req, setReq] = useState<Record<string, string>>({ lengthUom: 'M' });
 
   const customerName = customers.find(c => c.customerId === customerId)?.name;
   const designStatus = useMemo(() => new Map(designs.map(d => [d.id.toLowerCase(), d])), [designs]);
@@ -149,7 +151,32 @@ export default function OrderForm({ orderId, customers: initialCustomers, catalo
             );
           })}
         </div>
-        <p className="text-xs text-slate-500">★ = สเปคที่ลูกค้ารายนี้เคยสั่ง</p>
+        <p className="text-xs text-slate-500">★ = สเปคที่ลูกค้ารายนี้เคยสั่ง ·{' '}
+          <button type="button" className="text-red-800 underline" onClick={() => setShowRequest(v => !v)}>สเปคที่ต้องการไม่มีในรายการ? ขอเปิด FG ใหม่</button>
+        </p>
+        {showRequest && (
+          <div className="flex flex-col gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3">
+            <p className="text-sm">กรอกสเปคที่ลูกค้าต้องการ ระบบจะส่งคำขอให้ผู้ดูแล BOM สร้าง FG ใหม่ (เมื่อสร้างแล้วจะเลือกได้ในรายการด้านบน)</p>
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+              {SPEC_STEPS.map(st => (
+                <label key={st.field} className="flex flex-col gap-1 text-xs text-slate-600">{st.label}
+                  {st.field === 'lengthUom'
+                    ? <select className={input} value={req.lengthUom} onChange={e => setReq({ ...req, lengthUom: e.target.value })}><option value="M">M</option><option value="Y">Y</option></select>
+                    : <input className={input} value={req[st.field] ?? ''} onChange={e => setReq({ ...req, [st.field]: e.target.value })} />}
+                </label>
+              ))}
+              <label className="flex flex-col gap-1 text-xs text-slate-600">หมายเหตุ<input className={input} value={req.note ?? ''} onChange={e => setReq({ ...req, note: e.target.value })} /></label>
+            </div>
+            <div><button type="button" className={btn.plain} disabled={pending || !customerId} onClick={() => start(async () => {
+              const t = Number(req.thicknessMm), len = Number(req.length);
+              if (!req.widthInput?.trim() || !(t > 0) || !(len > 0)) return setMsg({ tone: 'bad', text: 'กรุณากรอกหน้ากว้าง หนา และยาวให้ถูกต้อง' });
+              const r = await requestNewFg({ widthInput: req.widthInput.trim(), thicknessMm: t, length: len, lengthUom: req.lengthUom as 'Y' | 'M',
+                embossFront: req.embossFront?.trim() ?? '', embossBack: req.embossBack?.trim() ?? '', coreSpec: req.coreSpec?.trim() ?? '', customerId, note: req.note });
+              if (r.ok) { setShowRequest(false); setReq({ lengthUom: 'M' }); }
+              setMsg(r.ok ? { tone: 'info', text: 'ส่งคำขอเปิด FG ใหม่ให้ผู้ดูแล BOM แล้ว' } : { tone: 'bad', text: r.error });
+            })}>ส่งคำขอเปิด FG ใหม่</button>{!customerId && <span className="ml-2 text-xs">เลือกลูกค้าก่อน</span>}</div>
+          </div>
+        )}
         {match?.kind === 'one' && fgItem && <FgBox item={fgItem} />}
         {match?.kind === 'many' && (
           <div className="flex flex-col gap-2">

@@ -1,6 +1,9 @@
 import Link from 'next/link';
 import { createServerSupabase } from '@/lib/supabase/server';
-import { deriveFg, fgSpecFromRow, fgSpecText, loadBomContext } from '@/lib/bom';
+import { deriveFg, fgSpecFromRow, fgSpecText, loadBomContext, type BomRows, type FgDbRow } from '@/lib/bom';
+import { fetchAll } from '@/lib/supabase/fetchAll';
+
+type FgRow = FgDbRow & { length: string; length_uom: string; emboss_front: string | null; emboss_back: string | null; ref_customers: string[] };
 
 const FILTERS = [
   ['all', 'ทั้งหมด'],
@@ -13,26 +16,24 @@ const fmt = (n: number | null, digits = 2) => (n === null ? '–' : n.toLocaleSt
 export default async function FgMasterPage({ searchParams }: { searchParams: Promise<{ f?: string }> }) {
   const { f = 'all' } = await searchParams;
   const db = (await createServerSupabase()).schema('core');
-  const [fg, settings, formulas, formulaLines, sf] = await Promise.all([
-    db.from('fg_master').select('*').order('fg_code'),
-    db.from('settings').select('setting_name, setting_value'),
-    db.from('formula_header').select('formula_code, formula_type, density'),
-    db.from('formula_line').select('formula_code, rm_code, qty'),
-    db.from('sf_master').select('sf_code, sf_type, width_in, thickness_mm, roll_length_yd, back_print, weight_std, speed_plan'),
-  ]);
-  const failed = [fg, settings, formulas, formulaLines, sf].find(r => r.error);
-  if (failed?.error) {
-    return <main className="p-6 text-red-700">โหลดข้อมูลไม่ได้: {failed.error.message}</main>;
-  }
-
+  let fgRows: FgRow[];
   let ctx;
   try {
-    ctx = loadBomContext({ settings: settings.data!, formulas: formulas.data!, formulaLines: formulaLines.data!, sf: sf.data! });
+    const all = <T,>(q: (a: number, b: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>) => fetchAll<T>(q);
+    const [fg, settings, formulas, formulaLines, sf] = await Promise.all([
+      all<FgRow>((a, b) => db.from('fg_master').select('*').order('fg_code').range(a, b)),
+      all<{ setting_name: string; setting_value: string | null }>((a, b) => db.from('settings').select('setting_name, setting_value').range(a, b)),
+      all<{ formula_code: string; formula_type: string; density: string | null }>((a, b) => db.from('formula_header').select('formula_code, formula_type, density').range(a, b)),
+      all<{ formula_code: string; rm_code: string; qty: string }>((a, b) => db.from('formula_line').select('formula_code, rm_code, qty').order('formula_code').range(a, b)),
+      all<BomRows['sf'][number]>((a, b) => db.from('sf_master').select('sf_code, sf_type, width_in, thickness_mm, roll_length_yd, back_print, weight_std, speed_plan').range(a, b)),
+    ]);
+    fgRows = fg;
+    ctx = loadBomContext({ settings, formulas, formulaLines, sf });
   } catch (e) {
     return <main className="p-6 text-red-700">{(e as Error).message}</main>;
   }
 
-  const rows = fg.data!.map(r => ({ row: r, d: deriveFg(fgSpecFromRow(r), ctx) }));
+  const rows = fgRows.map(r => ({ row: r, d: deriveFg(fgSpecFromRow(r), ctx) }));
   const okCount = rows.filter(x => x.d.ok).length;
   const shown = rows.filter(x => (f === 'ok' ? x.d.ok : f === 'notok' ? !x.d.ok : true));
 
@@ -46,7 +47,8 @@ export default async function FgMasterPage({ searchParams }: { searchParams: Pro
             ทั้งหมด {rows.length} รายการ · BOM พร้อมใช้ {okCount} · ยังไม่พร้อม {rows.length - okCount}
           </p>
         </div>
-        <nav className="flex gap-2">
+        <nav className="flex flex-wrap gap-2">
+          <Link href="/master/fg-requests" className="rounded-full border border-slate-300 bg-white px-3 py-1 text-sm">คำขอเปิด FG ใหม่</Link>
           {FILTERS.map(([key, label]) => (
             <Link
               key={key}
@@ -74,8 +76,8 @@ export default async function FgMasterPage({ searchParams }: { searchParams: Pro
           <tbody>
             {shown.map(({ row, d }) => (
               <tr key={row.fg_code} className="border-t border-slate-100 align-top">
-                <td className="whitespace-nowrap px-3 py-2 font-medium">{row.fg_code}</td>
-                <td className="whitespace-nowrap px-3 py-2 tabular-nums">{fgSpecText(row)}</td>
+                <td className="whitespace-nowrap px-3 py-2 font-medium"><Link href={`/master/fg/${row.fg_code}`} className="text-red-800 hover:underline">{row.fg_code}</Link></td>
+                <td className="whitespace-nowrap px-3 py-2 tabular-nums">{fgSpecText({ ...row, thickness_mm: row.thickness_mm ?? 0 })}</td>
                 <td className="px-3 py-2 text-slate-600">{(row.ref_customers as string[]).join(', ')}</td>
                 <td className="px-3 py-2 text-right tabular-nums">{fmt(row.weight_std === null ? null : Number(row.weight_std))}</td>
                 <td className="px-3 py-2 text-right tabular-nums">{fmt(d.compoundKgPerRoll)}</td>
