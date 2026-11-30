@@ -16,6 +16,6 @@ export async function getMe(supabase: SupabaseClient): Promise<Me | null> {
 
 export const isSales = (me: Me | null) => !!me && (me.roles.has('sales_export') || me.roles.has('sales_domestic') || me.roles.has('sales_manager'));
 
-/** Roles allowed to see formulas / compound kg (sales roles are not, per spec §4.1.7). */
+/** Roles allowed to see production formulas / compound kg: production and planning only (company rule). */
 export const canSeeBom = (me: Me | null) =>
-  !!me && (['planner', 'production', 'bom_admin', 'executive'] as Role[]).some(r => me.roles.has(r));
+  !!me && (['planner', 'production', 'bom_admin'] as Role[]).some(r => me.roles.has(r));

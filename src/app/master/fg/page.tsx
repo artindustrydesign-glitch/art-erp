@@ -20,7 +20,7 @@ export default async function FgMasterPage({ searchParams }: { searchParams: Pro
   const supa = await createServerSupabase();
   const db = supa.schema('core');
   const me = await getMe(supa);
-  if (!canSeeBom(me)) return <Page title="ข้อมูลสินค้า (FG)" back={{ href: '/', label: 'หน้าหลัก' }}><p>หน้านี้สำหรับฝ่ายวางแผน ฝ่ายผลิต และผู้ดูแล BOM</p></Page>;
+  if (!canSeeBom(me)) return <Page title="ข้อมูลสินค้า (FG)" back={{ href: '/', label: 'หน้าหลัก' }}><p>สูตรการผลิตเปิดให้เฉพาะฝ่ายผลิตและฝ่ายวางแผน</p></Page>;
 
   let fgRows: FgRow[];
   let ctx;

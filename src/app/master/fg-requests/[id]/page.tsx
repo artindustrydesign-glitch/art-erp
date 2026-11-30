@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import { createServerSupabase } from '@/lib/supabase/server';
-import { getMe } from '@/lib/me';
+import { canSeeBom, getMe } from '@/lib/me';
 import { Page } from '@/components/ui';
 import FgEditForm from '../../FgEditForm';
 import { fgEditCtx } from '../../fgCtx';
@@ -8,8 +8,10 @@ import { fgEditCtx } from '../../fgCtx';
 export default async function CreateFromRequest({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const db = await createServerSupabase();
-  const [{ data: r }, me, ctx] = await Promise.all([
-    db.schema('core').from('fg_requests').select('*').eq('request_id', id).maybeSingle(), getMe(db), fgEditCtx(db),
+  const me = await getMe(db);
+  if (!canSeeBom(me)) return <Page title="สร้าง FG จากคำขอ" back={{ href: '/master/fg-requests', label: 'คำขอเปิด FG ใหม่' }}><p>สูตรการผลิตเปิดให้เฉพาะฝ่ายผลิตและฝ่ายวางแผน</p></Page>;
+  const [{ data: r }, ctx] = await Promise.all([
+    db.schema('core').from('fg_requests').select('*').eq('request_id', id).maybeSingle(), fgEditCtx(db),
   ]);
   if (!r) notFound();
   const { data: cust } = r.customer_id ? await db.schema('core').from('customers').select('name').eq('customer_id', r.customer_id).maybeSingle() : { data: null };

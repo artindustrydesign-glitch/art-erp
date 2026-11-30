@@ -175,3 +175,16 @@ values ('UID ของพนักงาน', 'ชื่อที่จะแส
 
 เปลี่ยนบทบาทภายหลัง: `update core.profiles set roles = '{planner}' where id = 'UID';`
 ปิดการใช้งานพนักงานที่ลาออก: `update core.profiles set active = false where id = 'UID';` (เข้าระบบได้แต่ไม่เห็นข้อมูลใด ๆ)
+
+## ตั้งรหัสลับฝั่งเซิร์ฟเวอร์ (จำเป็นตั้งแต่แผน 2)
+
+สูตรการผลิตเปิดให้เฉพาะฝ่ายผลิตและฝ่ายวางแผน แต่ระบบยังต้องใช้สูตรตรวจใบสั่งผลิตของฝ่ายขาย จึงให้เว็บ (ฝั่งเซิร์ฟเวอร์เท่านั้น) อ่านสูตรด้วยรหัสลับของ Supabase รหัสนี้ไม่ถูกส่งไปที่เบราว์เซอร์ของผู้ใช้
+
+1. Supabase → **Project Settings → API Keys** → ส่วน **Secret keys** → กด **Copy** ที่ secret key (ขึ้นต้น `sb_secret_`)
+   ⚠️ ห้ามส่งในแชต ห้ามใส่ใน GitHub
+2. Cloudflare → **Workers & Pages → art-erp → Settings → Variables and Secrets** → **Add**
+   - Type: **Secret** (ต้องเลือก Secret เพื่อให้ค่าถูกเข้ารหัสและซ่อนไว้)
+   - Variable name: `SUPABASE_SERVICE_ROLE_KEY`
+   - Value: วาง secret key
+   - กด **Deploy** (หรือ Save and deploy)
+3. ถ้าไม่ได้ตั้งค่านี้ ฝ่ายขายจะบันทึกหรือส่งใบสั่งผลิตไม่ได้ และหน้าเว็บจะแจ้งว่า "ยังไม่ได้ตั้งค่า SUPABASE_SERVICE_ROLE_KEY"

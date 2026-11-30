@@ -1,6 +1,7 @@
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { fetchAll } from '../supabase/fetchAll';
+import { createAdminSupabase } from '../supabase/admin';
 import { fgSpecFromRow, loadBomContext, type FgDbRow } from '../bom/loadContext';
 import type { BomContext, FgSpec } from '../bom/types';
 import type { ColorContext } from '../bom/woLine';
@@ -10,11 +11,17 @@ import type { OrderHeader, OrderLineInput, OrderStatus } from './types';
 const core = (db: SupabaseClient) => db.schema('core');
 const sales = (db: SupabaseClient) => db.schema('sales');
 
+/**
+ * BOM context for server-side validation. Formulas are read with the server-only privileged client because
+ * RLS hides them from sales roles (company rule: formulas visible to production and planning only).
+ * Never send this context to a sales user's browser.
+ */
 export async function loadBomAndColorContext(db: SupabaseClient): Promise<BomContext & ColorContext> {
+  const fdb = createAdminSupabase();
   const [settings, formulas, formulaLines, sf, designs, aliases, colors] = await Promise.all([
     fetchAll<{ setting_name: string; setting_value: string | null }>((a, b) => core(db).from('settings').select('setting_name, setting_value').range(a, b)),
-    fetchAll<{ formula_code: string; formula_type: string; density: string | null }>((a, b) => core(db).from('formula_header').select('formula_code, formula_type, density').range(a, b)),
-    fetchAll<{ formula_code: string; rm_code: string; qty: string }>((a, b) => core(db).from('formula_line').select('formula_code, rm_code, qty').order('formula_code').range(a, b)),
+    fetchAll<{ formula_code: string; formula_type: string; density: string | null }>((a, b) => core(fdb).from('formula_header').select('formula_code, formula_type, density').range(a, b)),
+    fetchAll<{ formula_code: string; rm_code: string; qty: string }>((a, b) => core(fdb).from('formula_line').select('formula_code, rm_code, qty').order('formula_code').order('rm_code').range(a, b)),
     fetchAll<{ sf_code: string; sf_type: string; width_in: string | null; thickness_mm: string | null; roll_length_yd: string | null; back_print: string | null; weight_std: string | null; speed_plan: string | null }>(
       (a, b) => core(db).from('sf_master').select('sf_code, sf_type, width_in, thickness_mm, roll_length_yd, back_print, weight_std, speed_plan').range(a, b)),
     fetchAll<{ design_id: string; design_status: string | null; print_color_raw: string | null }>((a, b) => core(db).from('designs').select('design_id, design_status, print_color_raw').order('design_id').range(a, b)),
