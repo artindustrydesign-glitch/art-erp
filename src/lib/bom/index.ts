@@ -7,3 +7,4 @@ export * from './explode';
 export * from './settings';
 export * from './loadContext';
 export * from './specText';
+export * from './matchFg';
