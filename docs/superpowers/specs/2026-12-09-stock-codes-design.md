@@ -49,3 +49,13 @@
 
 ## Left to the builder
 การแยกชื่อ/รหัสเดิม (regex ต่อหมวด), ลำดับรหัสเสนอใหม่, หน้าตาแท็บแปลงรหัส
+
+## อัปเดต 9 ธ.ค.: สร้างไฟล์ Art Stock ใหม่ (ผู้ใช้สั่ง)
+ไฟล์เดิมแก้ไม่ได้ จึงสร้าง Google Sheet ใหม่ "Art Stock (รหัสตาม BOM)" (id `1UipNMfhPJSubpNyVstoV7m7wlhqPD4xDP8JvFzqX-sY`) โครงเดียวกับ Art stock:
+แท็บหมวด 7 แท็บ (4 แท็บมีข้อมูล), Transactions (ยอดยกมา 414 แถว), Summary (คำนวณเอง), EditLog/DeleteLog/Admins (ว่าง), อ่านก่อน, แปลงรหัส (รอตรวจ).
+- type: `ยกมา` / `รับเข้า` / `จ่ายออก` / `ปรับยอด`; Transactions มี dropdown type และ code (ต้องมีใน Summary)
+- Summary (Google Sheets; SUMIFS ใช้ใน ARRAYFORMULA ไม่ได้ จึงใช้ SUMIF กับคีย์ code|type):
+  - A2 `=QUERY({<7 แท็บหมวด>!A2:E},"select Col1, Col2, Col3 where Col1 is not null",0)`
+  - E2 รับเข้า = SUMIF(code|type, A&"|ยกมา") + SUMIF(…"|รับเข้า"); F2 จ่ายออก = SUMIF(…"|จ่ายออก"); G2 คงเหลือ = E − F + SUMIF(…"|ปรับยอด")
+- ตรวจแล้ว: คงเหลือรวม 3,343,762 หลา = ยอดยกมารวม, 1,593 รายการ
+- ไม่มีแอป (Apps Script) ของไฟล์เดิม — บันทึกตรงในชีต
