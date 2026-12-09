@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { fetchAll } from '@/lib/supabase/fetchAll';
-import { canSeeBom, getMe, isSales } from '@/lib/me';
+import { canSeeBom, canViewPlanning, canViewSales, getMe, isAdmin } from '@/lib/me';
 import { Note, Page } from '@/components/ui';
 import { NavIcon, type NavItem } from '@/components/NavLinks';
 
@@ -27,7 +27,7 @@ export default async function Home() {
   const greet = hour < 12 ? 'สวัสดีตอนเช้า' : hour < 17 ? 'สวัสดีตอนบ่าย' : 'สวัสดีตอนเย็น';
 
   let mine = { draft: 0, approve: 0, due: 0 };
-  if (isSales(me) || me?.roles.has('planner')) {
+  if (canViewSales(me) || canViewPlanning(me)) {
     const rows = await fetchAll<{ status: string; team: string }>((a, b) => db.schema('sales').from('production_orders').select('status, team').in('status', ['draft', 'awaiting_due', 'awaiting_approval']).range(a, b));
     mine = {
       draft: rows.filter(r => r.status === 'draft' && (!me?.team || r.team === me.team)).length,
@@ -38,12 +38,13 @@ export default async function Home() {
 
   return (
     <Page title={`${greet} ${me?.displayName ?? ''}`} subtitle={new Date().toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}>
+      {isAdmin(me) && <Note title="บัญชีผู้ดูแลระบบดูได้ทุกหน้า แต่ทำรายการแทนฝ่ายอื่นไม่ได้">ถ้าต้องอนุมัติ ยืนยันวันนัด หรือแก้ FG แทน ให้เพิ่มบทบาทนั้นให้บัญชีนี้ก่อน · การเปิดหรือแก้ใบสั่งของทีมขายต้องใช้บัญชีพนักงานขาย</Note>}
       {me && !me.roles.size && <Note title="บัญชีนี้ยังไม่ได้รับสิทธิ์ใช้งาน">ให้ผู้ดูแลระบบกำหนดบทบาทก่อน</Note>}
       <div className="grid gap-3 md:grid-cols-2">
         {me?.team && <Tile href="/sales/new" icon="orders" title="เปิดใบสั่งผลิตใหม่" text="เลือกลูกค้าและสเปค ระบบเลือก FG ให้อัตโนมัติ" />}
-        {isSales(me) && <Tile href="/sales" icon="orders" title="ใบสั่งผลิต" text="ติดตามสถานะ แก้ไขร่าง และพิมพ์ใบสั่งผลิต"
+        {canViewSales(me) && <Tile href="/sales" icon="orders" title="ใบสั่งผลิต" text="ติดตามสถานะ แก้ไขร่าง และพิมพ์ใบสั่งผลิต"
           badge={me!.roles.has('sales_manager') && mine.approve ? `รออนุมัติ ${mine.approve}` : mine.draft ? `ร่าง ${mine.draft}` : undefined} />}
-        {me?.roles.has('planner') && <Tile href="/planning/inbox" icon="inbox" title="กล่องงานฝ่ายวางแผน" text="ยืนยันวันนัด และดู WO ที่ส่งมา" badge={mine.due ? `รอยืนยัน ${mine.due}` : undefined} />}
+        {canViewPlanning(me) && <Tile href="/planning/inbox" icon="inbox" title="กล่องงานฝ่ายวางแผน" text="ยืนยันวันนัด และดู WO ที่ส่งมา" badge={mine.due ? `รอยืนยัน ${mine.due}` : undefined} />}
         {canSeeBom(me) && <Tile href="/master/fg" icon="fg" title="ข้อมูลสินค้า (FG)" text="สเปค สูตร และสถานะ BOM ของ FG ทั้งหมด" />}
       </div>
     </Page>

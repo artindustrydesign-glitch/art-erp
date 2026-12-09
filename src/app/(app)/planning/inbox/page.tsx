@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { fetchAll } from '@/lib/supabase/fetchAll';
-import { getMe } from '@/lib/me';
+import { canViewPlanning, getMe } from '@/lib/me';
 import { loadCustomers } from '@/lib/sales/loaders';
 import { toThaiDate } from '@/lib/thaiDate';
 import { Card, Page } from '@/components/ui';
@@ -13,7 +13,7 @@ type Row = { order_id: string; status: string; wo_no: string | null; pi_no: stri
 export default async function PlanningInbox() {
   const db = await createServerSupabase();
   const me = await getMe(db);
-  if (!me?.roles.has('planner')) return <Page title="กล่องงานฝ่ายวางแผน"><p>หน้านี้สำหรับฝ่ายวางแผน</p></Page>;
+  if (!canViewPlanning(me)) return <Page title="กล่องงานฝ่ายวางแผน"><p>หน้านี้สำหรับฝ่ายวางแผน</p></Page>;
   const [rows, customers] = await Promise.all([
     fetchAll<Row>((a, b) => db.schema('sales').from('production_orders')
       .select('order_id, status, wo_no, pi_no, fg_code, customer_id, requested_due_date, prelim_due_date, approved_at, production_order_lines(rolls_ordered)')
@@ -35,7 +35,7 @@ export default async function PlanningInbox() {
               <Link href={`/sales/${r.order_id}`} className="font-medium text-red-800 hover:underline">{name.get(r.customer_id)} · {r.pi_no ?? 'ไม่มี PI'}</Link>
               <span className="text-slate-500"> · {r.fg_code} · {rolls(r)} ม้วน · ลูกค้าต้องการ {r.requested_due_date ? toThaiDate(r.requested_due_date) : '–'}</span>
             </div>
-            <DueRow orderId={r.order_id} suggested={r.requested_due_date} />
+            {me!.roles.has('planner') && <DueRow orderId={r.order_id} suggested={r.requested_due_date} />}
           </div>
         ))}
       </Card>
