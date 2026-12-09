@@ -8,13 +8,16 @@ const ref: Ref = {
     spec('SB-001', 'BK', 'พื้นหลังเสื่อ EM008-58x0.22x2000Y', 58, 0.22),
     spec('SB-003', 'BK', 'พื้นหลังเสื่อ EM008-58x0.22x2000YART PREMIUM', 58, 0.22, 'ART PREMIUM'),
     spec('SB-004', 'BK', 'พื้นหลังเสื่อ EM008-58x0.22x2000YMPI PREMIUM', 58, 0.22, 'MPI PREMIUM'),
+    spec('SB-036', 'BK', 'พื้นหลังเสื่อ EM008-76x0.32x1300YTRIPLE A', 76, 0.32, 'TRIPLE A'),
+    spec('SB-077', 'BK', 'พื้นหลังเสื่อ EM007-76x0.58x600YMADE IN THAILAND', 76, 0.58, 'MADE IN THAILAND'),
+    spec('SB-078', 'BK', 'พื้นหลังเสื่อ EM007-76x0.58x600Y', 76, 0.58),
     spec('SC-007', 'CL', 'ใสทับหน้า 76in x 0.014 mm x 4000 yd', 76, 0.014),
     spec('SC-018', 'CL', 'ใสทับหน้า76inx0.008mmx8000Y', 76, 0.008),
     spec('SC-019', 'CL', 'ใสทับหน้า76inx0.014mmx4000Y', 76, 0.014),
     spec('SP-019', 'PF', 'พื้นพิมพ์ 77 in x 0.04 mm x 2000 Y', 77, 0.04),
   ],
   colors: [{ code: 'C01', name: 'สีขาว' }, { code: 'C03', name: 'สีครีมแก่ N0.3' }, { code: 'C14', name: 'ฟ้าเข้ม' }],
-  designs: new Set(['A020-5', 'A020-5A', 'AM314-4']),
+  designs: new Set(['A020-5', 'A020-5A', 'AM314-4', 'A001-3i']),
 };
 const run = (cat: Parameters<typeof parseOld>[0], code: string, name: string) => matchRow(cat, parseOld(cat, code, name), ref);
 
@@ -40,6 +43,15 @@ describe('matchRow', () => {
     expect(r).toMatchObject({ code: null, status: 'ต้องตรวจ' });
     expect(r.candidates).toEqual(['SB-001', 'SB-003', 'SB-004']);
   });
+  it('backing: hyphens and the word หลัง are not part of the back print', () => {
+    expect(run('backing', 'PC0876032LT', "008(76''x0.32mm.) สีเทา พิมพ์หลัง TRIPLE-A")).toMatchObject({ code: 'SB-036', status: 'ตรง' });
+    expect(parseOld('backing', 'PC0883042LMP', "008(83''x0.42mm.) สีเทา หลัง MPI PREMIUM")?.backPrint).toBe('MPI PREMIUM');
+  });
+  it('backing: a cut-off back print is a suggestion to confirm, not a match', () => {
+    const r = run('backing', 'PC0776058LM', "007(76''x0.58mm.)สีเทา พิมพ์ MADE IN THAILAN");
+    expect(r).toMatchObject({ code: null, status: 'ต้องตรวจ', candidates: ['SB-077', 'SB-078'] });
+    expect(r.reason).toContain('แนะนำ SB-077');
+  });
   it('backing: no spec of that size → propose new', () => {
     expect(run('backing', 'PC0184050L', "001(84''x0.50mm.) สีเทา")).toMatchObject({ status: 'เสนอใหม่' });
   });
@@ -62,6 +74,14 @@ describe('matchRow', () => {
     expect(run('printed', 'PM770040A020/5', "หน้า A020/5 (77''x0.040mm.)")).toMatchObject({ code: 'SP-019/A020-5', status: 'ตรง' });
     expect(run('printed', 'PM770040A020/5A', "หน้า A020/5A (77''x0.040mm.)")).toMatchObject({ code: 'SP-019/A020-5A' });
     expect(run('printed', 'PM770040TAM314/4', "หน้า TL TAM314/4 (77''x0.040mm.)")).toMatchObject({ code: 'SP-019/AM314-4' });
+  });
+  it('printed: keeps the Design Master spelling of the design id', () => {
+    expect(run('printed', 'PM770040A001/3i', "หน้า A001/3i (77''x0.040mm.)")).toMatchObject({ code: 'SP-019/A001-3i' });
+  });
+  it('printed: old code and name naming different designs → review', () => {
+    const r = run('printed', 'PM770040A020/5A', "หน้า A020/5 (77''x0.040mm.)");
+    expect(r).toMatchObject({ code: null, status: 'ต้องตรวจ' });
+    expect(r.reason).toContain('รหัสเดิมกับชื่อระบุลายไม่ตรงกัน');
   });
   it('printed: design not in Design Master → review', () => {
     const r = run('printed', 'PM770040A999/1', "หน้า A999/1 (77''x0.040mm.)");

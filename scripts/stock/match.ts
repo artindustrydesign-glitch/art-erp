@@ -6,7 +6,7 @@ export type Status = 'ตรง' | 'เสนอใหม่' | 'ต้องต
 export interface Spec { code: string; type: 'BK' | 'PF' | 'CL'; name: string; width: number; thickness: number; backPrint: string; emboss: string }
 export interface Ref { specs: Spec[]; colors: { code: string; name: string }[]; designs: Set<string> }
 
-export interface Parsed { width: number; thickness: number; emboss?: string; backPrint?: string; colorName?: string; design?: string }
+export interface Parsed { width: number; thickness: number; emboss?: string; backPrint?: string; colorName?: string; design?: string; codeDesign?: string }
 
 /** A spec or colour the BOM does not have yet; run.ts numbers these (SB-102…, C31…). */
 export interface NewPart { kind: 'SB' | 'SC' | 'SP' | 'C'; key: string; label: string }
@@ -27,7 +27,7 @@ const PREFIX: Record<Spec['type'], NewPart['kind']> = { BK: 'SB', PF: 'SP', CL: 
 
 const fmt = (n: number) => String(Number(n.toFixed(3)));
 /** Compare text loosely: no สี, spaces or dots; N0 = NO; upper case. */
-export const norm = (s: string) => s.replace(/สี/g, '').replace(/[\s.]/g, '').toUpperCase().replace(/N0/g, 'NO');
+export const norm = (s: string) => s.replace(/สี/g, '').replace(/[\s.\-]/g, '').toUpperCase().replace(/N0/g, 'NO');
 const base = (s: string) => norm(s).replace(/NO\d+$/, '');
 
 export function parseOld(cat: Cat, _oldCode: string, name: string): Parsed | null {
@@ -38,12 +38,14 @@ export function parseOld(cat: Cat, _oldCode: string, name: string): Parsed | nul
   if (cat === 'backing') {
     p.emboss = /^\s*(\d{3})/.exec(name)?.[1] ?? '';
     // "สีเทา พิมพ์หลัง ART PREMIUM" → "ART PREMIUM"
-    p.backPrint = tail.replace(/^สี\S*\s*/, '').replace(/^(พิมพ์หลัง|พื้นหลัง|พิมพ์)\s*/, '').trim();
+    p.backPrint = tail.replace(/^สี\S*\s*/, '').replace(/^(พิมพ์หลัง|พื้นหลัง|พิมพ์|หลัง)\s*/, '').trim();
   } else if (cat === 'pfcolor') {
     p.colorName = tail.split(/\s*พื้น/)[0].trim();
   } else if (cat === 'printed') {
     const words = name.slice(0, m.index).replace(/[(\s]+$/, '').split(/\s+/).filter(w => w && w !== 'หน้า' && w !== 'TL');
-    p.design = words.at(-1)?.replace(/\//g, '-').toUpperCase();
+    p.design = words.at(-1)?.replace(/\//g, '-');
+    // PM + width/thickness digits (+ T for TL) + design: "PM770040A020/5" → A020-5
+    p.codeDesign = /^PM[\d.]+T?(.+)$/.exec(_oldCode)?.[1]?.replace(/\//g, '-');
   } else {
     p.colorName = /สี(\S+)/.exec(tail)?.[1] ?? '';
   }
@@ -72,6 +74,14 @@ function colorPart(name: string, ref: Ref): { code?: string; review?: Match; par
   return { part: { kind: 'C', key: norm(name), label: name } };
 }
 
+const indexes = new WeakMap<Set<string>, Map<string, string>>();
+/** Design ids by upper case, keeping Design Master's own spelling (A001-3i). */
+function designIndex(ref: Ref): Map<string, string> {
+  let m = indexes.get(ref.designs);
+  if (!m) { m = new Map([...ref.designs].map(d => [d.toUpperCase(), d])); indexes.set(ref.designs, m); }
+  return m;
+}
+
 export function matchRow(cat: Cat, p: Parsed | null, ref: Ref): Match {
   if (!p) return review('อ่านขนาดจากชื่อไม่ได้');
   const type = CAT_TYPE[cat];
@@ -82,7 +92,13 @@ export function matchRow(cat: Cat, p: Parsed | null, ref: Ref): Match {
     const hit = sameEmboss.filter(s => norm(s.backPrint) === norm(p.backPrint ?? ''));
     if (hit.length === 1) return { code: hit[0].code, status: 'ตรง', reason: '', candidates: [] };
     if (hit.length > 1) return review('BOM มีสเปคพื้นหลังซ้ำกัน', hit.map(s => s.code));
-    if (sameEmboss.length) return review(`มีสเปค ${p.emboss} ขนาดนี้ แต่สกรีนหลัง "${p.backPrint || 'ไม่มี'}" ไม่ตรง`, sameEmboss.map(s => s.code));
+    if (sameEmboss.length) {
+      // A ledger name cut short ("MADE IN THAILAN") is only a suggestion: someone confirms it.
+      const want = norm(p.backPrint ?? '');
+      const prefix = want ? sameEmboss.filter(s => norm(s.backPrint).startsWith(want)) : [];
+      const hint = prefix.length === 1 ? ` — แนะนำ ${prefix[0].code} (${prefix[0].backPrint})` : '';
+      return review(`มีสเปค ${p.emboss} ขนาดนี้ แต่สกรีนหลัง "${p.backPrint || 'ไม่มี'}" ไม่ตรง${hint}`, sameEmboss.map(s => s.code));
+    }
     const spec = newSpec(type, p, [p.emboss && `EM${p.emboss}`, p.backPrint].filter(Boolean).join(' '));
     return { code: null, status: 'เสนอใหม่', reason: `BOM ยังไม่มีพื้นหลัง ${spec.label}`, candidates: [], spec };
   }
@@ -105,7 +121,13 @@ export function matchRow(cat: Cat, p: Parsed | null, ref: Ref): Match {
     suffix = c.code ?? c.part!;
   } else {
     if (!p.design) return review('อ่านรหัสลายไม่ได้');
-    const d = ref.designs.has(p.design) ? p.design : p.design.startsWith('T') && ref.designs.has(p.design.slice(1)) ? p.design.slice(1) : null;
+    const bare = (x: string) => x.toUpperCase().replace(/^T/, ''); // TL designs are written with or without a leading T
+    if (p.codeDesign && bare(p.codeDesign) !== bare(p.design)) {
+      return review(`รหัสเดิมกับชื่อระบุลายไม่ตรงกัน (รหัส ${p.codeDesign} · ชื่อ ${p.design})`);
+    }
+    const byUpper = designIndex(ref);
+    const want = p.design.toUpperCase();
+    const d = byUpper.get(want) ?? (want.startsWith('T') ? byUpper.get(want.slice(1)) : undefined) ?? null;
     if (!d) return review(`ไม่พบลายใน Design Master: ${p.design}`);
     suffix = d;
   }

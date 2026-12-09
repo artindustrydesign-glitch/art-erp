@@ -43,7 +43,10 @@ def main(src: str, dst: str) -> None:
         w = csv.writer(f)
         w.writerow(['old_code', 'name', 'balance', 'last_move'])
         w.writerows(out)
-    print(f'{src}: {len(out)} items, ledger last date {last_date.year - 543}-{last_date.month:02d}-{last_date.day:02d}')
+    ledger = f'{last_date.year - 543}-{last_date.month:02d}-{last_date.day:02d}'
+    with open(dst + '.date', 'w') as f:
+        f.write(ledger + '\n')
+    print(f'{src}: {len(out)} items, ledger last date {ledger}')
 
 
 if __name__ == '__main__':
