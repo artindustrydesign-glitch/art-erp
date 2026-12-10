@@ -23,6 +23,16 @@ export function toRpcError(e: unknown): string {
   return /[฀-๿]/.test(thai) ? thai : 'เกิดข้อผิดพลาด ลองใหม่อีกครั้ง';
 }
 
+/** Server actions must never throw to the browser (it shows a blank "Application error" page): log it and return a Thai message. */
+export async function guard<T extends ActionResult<object>>(fn: () => Promise<T>): Promise<T | { ok: false; error: string }> {
+  try {
+    return await fn();
+  } catch (e) {
+    console.error('server action failed:', e);
+    return { ok: false, error: toRpcError(e) };
+  }
+}
+
 function firstError(check: ReturnType<typeof validateOrder>): string {
   if (check.orderErrors.length) return check.orderErrors[0];
   const l = check.lines.find(x => x.errors.length)!;
