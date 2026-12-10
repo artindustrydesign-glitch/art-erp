@@ -13,14 +13,29 @@ export interface WorkflowDeps {
   rpc(fn: string, args: Record<string, unknown>): Promise<RpcResult>;
 }
 
+const GENERIC = 'เกิดข้อผิดพลาด ลองใหม่อีกครั้ง';
+
 /** Turns a Postgres / PostgREST error into a Thai message for the user. */
 export function toRpcError(e: unknown): string {
   const msg = typeof e === 'object' && e !== null && 'message' in e ? String((e as { message: unknown }).message) : '';
-  if (!msg) return 'เกิดข้อผิดพลาด ลองใหม่อีกครั้ง';
+  if (!msg) return GENERIC;
   if (/row-level security|permission denied/.test(msg)) return 'ไม่มีสิทธิ์ทำรายการนี้';
   if (/duplicate key.*design_id/.test(msg)) return 'มีลายซ้ำในใบสั่งผลิต';
   const thai = msg.replace(/^ERROR:\s*/, '').split('\n')[0].trim();
-  return /[฀-๿]/.test(thai) ? thai : 'เกิดข้อผิดพลาด ลองใหม่อีกครั้ง';
+  return /[฀-๿]/.test(thai) ? thai : GENERIC;
+}
+
+/** Server actions must never throw to the browser (it shows a blank "Application error" page): log it and return a Thai message. */
+export async function guard<T extends ActionResult<object>>(fn: () => Promise<T>): Promise<T | { ok: false; error: string }> {
+  try {
+    return await fn();
+  } catch (e) {
+    console.error('server action failed:', e);
+    const msg = toRpcError(e);
+    // Unknown technical errors: show a short version so the cause can be reported (internal tool, trusted staff).
+    const raw = e instanceof Error ? e.message : String(e);
+    return { ok: false, error: msg === GENERIC && raw ? `${GENERIC} (${raw.slice(0, 160)})` : msg };
+  }
 }
 
 function firstError(check: ReturnType<typeof validateOrder>): string {

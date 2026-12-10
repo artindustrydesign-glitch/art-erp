@@ -7,7 +7,7 @@ import { fgSpecText } from '../bom/specText';
 import { loadBomAndColorContext, loadFgRow, loadOrder } from './loaders';
 import type { OrderCheck, OrderHeader, OrderLineInput } from './types';
 import { validateOrder } from './validate';
-import { approveOrderWith, submitOrderWith, toRpcError, type ActionResult, type WorkflowDeps } from './workflow';
+import { approveOrderWith, guard, submitOrderWith, toRpcError, type ActionResult, type WorkflowDeps } from './workflow';
 
 async function deps(): Promise<WorkflowDeps & { db: Awaited<ReturnType<typeof createServerSupabase>> }> {
   const db = await createServerSupabase();
@@ -37,6 +37,10 @@ export interface SaveDraftInput {
 
 /** Saves a draft (new or existing) and returns the BOM check so the form can show what blocks submission. */
 export async function saveDraft(input: SaveDraftInput): Promise<ActionResult<{ check?: OrderCheck }>> {
+  return guard(() => saveDraftImpl(input));
+}
+
+async function saveDraftImpl(input: SaveDraftInput): Promise<ActionResult<{ check?: OrderCheck }>> {
   const d = await deps();
   const sales = d.db.schema('sales');
   const lines = input.lines
@@ -88,6 +92,10 @@ export async function saveDraft(input: SaveDraftInput): Promise<ActionResult<{ c
 }
 
 export async function submitOrder(orderId: string): Promise<ActionResult> {
+  return guard(() => submitOrderImpl(orderId));
+}
+
+async function submitOrderImpl(orderId: string): Promise<ActionResult> {
   const r = await submitOrderWith(await deps(), orderId);
   revalidatePath(`/sales/${orderId}`);
   revalidatePath('/sales');
@@ -95,6 +103,10 @@ export async function submitOrder(orderId: string): Promise<ActionResult> {
 }
 
 export async function cancelOrder(orderId: string, reason: string): Promise<ActionResult> {
+  return guard(() => cancelOrderImpl(orderId, reason));
+}
+
+async function cancelOrderImpl(orderId: string, reason: string): Promise<ActionResult> {
   const { rpc } = await deps();
   const { error } = await rpc('cancel_order', { p_order: orderId, p_reason: reason });
   revalidatePath(`/sales/${orderId}`);
@@ -102,6 +114,10 @@ export async function cancelOrder(orderId: string, reason: string): Promise<Acti
 }
 
 export async function addCustomer(name: string): Promise<ActionResult<{ customerId?: string }>> {
+  return guard(() => addCustomerImpl(name));
+}
+
+async function addCustomerImpl(name: string): Promise<ActionResult<{ customerId?: string }>> {
   const n = name.trim().replace(/\s+/g, ' ');
   if (!n) return { ok: false, error: 'กรุณาใส่ชื่อลูกค้า' };
   const { db } = await deps();
@@ -111,6 +127,10 @@ export async function addCustomer(name: string): Promise<ActionResult<{ customer
 }
 
 export async function requestNewFg(spec: Required<SpecCriteria> & { customerId: string; note?: string }): Promise<ActionResult> {
+  return guard(() => requestNewFgImpl(spec));
+}
+
+async function requestNewFgImpl(spec: Required<SpecCriteria> & { customerId: string; note?: string }): Promise<ActionResult> {
   const { db } = await deps();
   const { error } = await db.schema('core').from('fg_requests').insert({
     customer_id: spec.customerId, width_input: spec.widthInput, thickness_mm: spec.thicknessMm, length: spec.length,
@@ -120,6 +140,10 @@ export async function requestNewFg(spec: Required<SpecCriteria> & { customerId: 
 }
 
 export async function confirmDue(orderId: string, dueIso: string): Promise<ActionResult> {
+  return guard(() => confirmDueImpl(orderId, dueIso));
+}
+
+async function confirmDueImpl(orderId: string, dueIso: string): Promise<ActionResult> {
   const { rpc } = await deps();
   const { error } = await rpc('confirm_due', { p_order: orderId, p_due: dueIso });
   revalidatePath('/planning/inbox');
@@ -127,6 +151,10 @@ export async function confirmDue(orderId: string, dueIso: string): Promise<Actio
 }
 
 export async function returnToDraft(orderId: string, reason: string): Promise<ActionResult> {
+  return guard(() => returnToDraftImpl(orderId, reason));
+}
+
+async function returnToDraftImpl(orderId: string, reason: string): Promise<ActionResult> {
   const { rpc } = await deps();
   const { error } = await rpc('return_to_draft', { p_order: orderId, p_reason: reason });
   revalidatePath('/planning/inbox');
@@ -135,6 +163,10 @@ export async function returnToDraft(orderId: string, reason: string): Promise<Ac
 }
 
 export async function approveOrder(orderId: string): Promise<ActionResult<{ woNo?: string }>> {
+  return guard(() => approveOrderImpl(orderId));
+}
+
+async function approveOrderImpl(orderId: string): Promise<ActionResult<{ woNo?: string }>> {
   const r = await approveOrderWith(await deps(), orderId);
   revalidatePath(`/sales/${orderId}`);
   revalidatePath('/sales');

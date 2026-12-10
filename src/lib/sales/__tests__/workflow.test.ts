@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { approveOrderWith, submitOrderWith, toRpcError, type WorkflowDeps } from '../workflow';
+import { approveOrderWith, guard, submitOrderWith, toRpcError, type WorkflowDeps } from '../workflow';
 import { ctx, line, okFg } from './fixtures';
 
 describe('toRpcError', () => {
@@ -60,5 +60,23 @@ describe('approveOrderWith', () => {
     const r = await approveOrderWith(d, 'o1');
     expect(r.ok).toBe(false);
     expect(d.rpc).not.toHaveBeenCalled();
+  });
+});
+
+describe('guard', () => {
+  it('turns a thrown error into an error result and logs it', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const r = await guard(async () => { throw new Error('โหลดข้อมูลไม่สำเร็จ: Invalid API key'); });
+    expect(r).toEqual({ ok: false, error: 'โหลดข้อมูลไม่สำเร็จ: Invalid API key' });
+    expect(log).toHaveBeenCalled();
+    log.mockRestore();
+  });
+  it('shows a short technical detail after the generic message', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await guard(async () => { throw new Error('fetch failed'); })).toEqual({ ok: false, error: 'เกิดข้อผิดพลาด ลองใหม่อีกครั้ง (fetch failed)' });
+    log.mockRestore();
+  });
+  it('passes a normal result through', async () => {
+    expect(await guard(async () => ({ ok: true as const, id: 'x' }))).toEqual({ ok: true, id: 'x' });
   });
 });
