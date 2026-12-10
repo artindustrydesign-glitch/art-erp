@@ -76,6 +76,12 @@ describe('guard', () => {
     expect(await guard(async () => { throw new Error('fetch failed'); })).toEqual({ ok: false, error: 'เกิดข้อผิดพลาด ลองใหม่อีกครั้ง (fetch failed)' });
     log.mockRestore();
   });
+  it('keeps the technical detail behind a mapped permission message', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await guard(async () => { throw new Error('โหลดข้อมูลไม่สำเร็จ: permission denied for table formula_header'); }))
+      .toEqual({ ok: false, error: 'ไม่มีสิทธิ์ทำรายการนี้ (โหลดข้อมูลไม่สำเร็จ: permission denied for table formula_header)' });
+    log.mockRestore();
+  });
   it('passes a normal result through', async () => {
     expect(await guard(async () => ({ ok: true as const, id: 'x' }))).toEqual({ ok: true, id: 'x' });
   });

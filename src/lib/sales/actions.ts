@@ -68,22 +68,22 @@ async function saveDraftImpl(input: SaveDraftInput): Promise<ActionResult<{ chec
   let orderId = input.orderId;
   if (orderId) {
     const { error, count } = await sales.from('production_orders').update(row, { count: 'exact' }).eq('order_id', orderId);
-    if (error) return { ok: false, error: toRpcError(error) };
+    if (error) return { ok: false, error: `${toRpcError(error)} (แก้หัวใบสั่ง: ${error.message})` };
     if (count === 0) return { ok: false, error: 'แก้ไขไม่ได้: ใบสั่งนี้ไม่ใช่ร่างของทีมคุณ' };
     const del = await sales.from('production_order_lines').delete().eq('order_id', orderId);
-    if (del.error) return { ok: false, error: toRpcError(del.error) };
+    if (del.error) return { ok: false, error: `${toRpcError(del.error)} (ลบรายการลายเดิม: ${del.error.message})` };
   } else {
     const { data: team } = await d.db.schema('core').rpc('my_sales_team');
     if (!team) return { ok: false, error: 'บัญชีนี้ไม่ได้อยู่ในทีมขาย (ส่งออก/ในประเทศ)' };
     const { data, error } = await sales.from('production_orders').insert({ ...row, team }).select('order_id').single();
-    if (error) return { ok: false, error: toRpcError(error) };
+    if (error) return { ok: false, error: `${toRpcError(error)} (สร้างใบสั่ง: ${error.message})` };
     orderId = data.order_id as string;
   }
   if (lines.length) {
     const { error } = await sales.from('production_order_lines').insert(lines.map(l => ({
       order_id: orderId, line_no: l.lineNo, design_id: l.designId, customer_code: l.customerCode || null, rolls_ordered: l.rollsOrdered,
     })));
-    if (error) return { ok: false, error: toRpcError(error) };
+    if (error) return { ok: false, error: `${toRpcError(error)} (บันทึกรายการลาย: ${error.message})` };
   }
 
   const check = validateOrder(await loadFgRow(d.db, input.fgCode), lines, ctx);

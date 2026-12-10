@@ -34,7 +34,7 @@ export async function guard<T extends ActionResult<object>>(fn: () => Promise<T>
     const msg = toRpcError(e);
     // Unknown technical errors: show a short version so the cause can be reported (internal tool, trusted staff).
     const raw = e instanceof Error ? e.message : String(e);
-    return { ok: false, error: msg === GENERIC && raw ? `${GENERIC} (${raw.slice(0, 160)})` : msg };
+    return { ok: false, error: raw && raw !== msg ? `${msg} (${raw.slice(0, 160)})` : msg };
   }
 }
 
