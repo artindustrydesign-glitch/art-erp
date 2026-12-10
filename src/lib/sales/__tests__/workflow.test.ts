@@ -71,9 +71,9 @@ describe('guard', () => {
     expect(log).toHaveBeenCalled();
     log.mockRestore();
   });
-  it('hides non-Thai technical messages behind a generic one', async () => {
+  it('shows a short technical detail after the generic message', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
-    expect(await guard(async () => { throw new Error('fetch failed'); })).toEqual({ ok: false, error: 'เกิดข้อผิดพลาด ลองใหม่อีกครั้ง' });
+    expect(await guard(async () => { throw new Error('fetch failed'); })).toEqual({ ok: false, error: 'เกิดข้อผิดพลาด ลองใหม่อีกครั้ง (fetch failed)' });
     log.mockRestore();
   });
   it('passes a normal result through', async () => {
